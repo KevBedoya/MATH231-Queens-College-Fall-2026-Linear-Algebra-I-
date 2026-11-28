@@ -1,0 +1,622 @@
+%==============================================================================
+%  MATH 231 -- Linear Algebra I (Queens College, Fall 2026)
+%  MIDTERM 2 CHEAT SHEET -- two pages, front and back
+%
+%  SCOPE.  Matrix Unit Parts 1, 2, 3, 4, 5, 6 and 8, as the instructor chose
+%  (Nov 28).  Part 7 (the n x n determinant), Part 9 (least squares), Part 10
+%  (inverse and pseudoinverse) and Part 11 (Gram-Schmidt and QR) are left out.
+%
+%  DETERMINANTS ARE RESTRICTED.  Only three kinds of fact appear:
+%     (1) the 2x2 formula ad - bc;
+%     (2) how the determinant decides the rank (and hence invertibility);
+%     (3) what the sign of a 2x2 determinant says about the motion of the
+%         plane: + keeps orientation, - flips it like a mirror, 0 flattens.
+%  Left out on purpose: |det| as an area, the properties P1-P10 of Part 4
+%  (det of a product, transpose, scalar multiple, ...), det of the inverse,
+%  and the determinant by elimination in Part 8.  The 2x2 inverse formula
+%  (Part 6) stays, since it is the 2x2 formula at work.
+%
+%  SECTIONS.  Eight, in this order:
+%     1  Notation (with the row/column convention of HW3 onwards)
+%     2  Matrix arithmetic                 Part 1   Sec. 1-9
+%     3  Column space, rank, linear maps   Part 2   Sec. 10-13
+%     4  The 2x2 determinant (restricted)  Part 2   Sec. 14, plus Parts 3, 4
+%     5  Matrices that move the plane      Parts 3, 4   Sec. 15-21, 24-25
+%     6  Projections and direct sums       Part 5   Sec. 26-29
+%     7  Null space, rank-nullity, inverse Part 6   Sec. 30-34
+%     8  Gaussian elimination              Part 8   Sec. 40-45
+%  The matrix unit numbers its sections straight through, so a bare [Sec. n]
+%  names one place in the notes; the subtitle line gives the part ranges.
+%
+%  CONVENTIONS.  x in R^n is a column; a bracket across the line is a row, so
+%  a column written inline carries a transpose, [a, b]^T (instructor, Nov 11).
+%  "Full rank" for m >= n means rank A = n (class convention, Nov 17).
+%
+%  FIT.  Same look as the Midterm 1 cheat sheet: 8pt, three columns, two
+%  pages.  Unlike Midterm 1 there is no fixed page break: the whole sheet is
+%  one multicols* block, filled column by column without balancing, and it
+%  runs from page 1 onto page 2.  It must stay exactly two pages; the last
+%  column has only a little room to spare.
+%
+%  Compile with tectonic (or pdflatex; standard TeX Live packages only).
+%==============================================================================
+
+\documentclass[8pt]{extarticle}
+
+\usepackage[letterpaper,margin=0.42in,top=0.38in,bottom=0.42in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{multicol}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.5pt}
+\setlength{\columnsep}{11pt}
+\setlength{\columnseprule}{0.3pt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\emergencystretch}{2em}
+
+% Tight displays: a cheat sheet is all displays.
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{2pt}%
+  \setlength{\belowdisplayskip}{2pt}%
+  \setlength{\abovedisplayshortskip}{1pt}%
+  \setlength{\belowdisplayshortskip}{1pt}}
+
+\setlist{leftmargin=1.1em,itemsep=0.5pt,topsep=1pt,parsep=0pt,partopsep=0pt}
+
+%------------------------------------------------------------------ style ----
+% Section bar: a full-width coloured band with the section number and title.
+\newcommand{\sect}[2]{\par\vspace{4pt}\noindent
+  \colorbox{RoyalBlue}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+    \color{white}\bfseries\sffamily\normalsize #1\enspace #2}}\par\vspace{2pt}}
+% Sub-heading inside a section.
+\newcommand{\sub}[1]{\par\vspace{3pt}\noindent
+  {\color{RoyalBlue}\bfseries\sffamily #1}\par\vspace{0.5pt}}
+% A lecture pointer, set small and grey.
+\newcommand{\src}[1]{{\color{gray}\,[#1]}}
+% A warning line.
+\newcommand{\warn}[1]{\par\noindent{\color{BrickRed}\bfseries!}\ #1\par}
+\definecolor{softbg}{HTML}{F2F6FA}
+\newcommand{\shade}[1]{\par\smallskip\noindent\colorbox{softbg}{%
+  \parbox{\dimexpr\linewidth-2\fboxsep}{#1}}\par\smallskip}
+
+%--------------------------------------------------------------- notation ----
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\vc}[1]{\mathbf{#1}}
+\newcommand{\mt}[1]{\mathbf{#1}}
+\newcommand{\uv}[1]{\hat{\vc{#1}}}
+\newcommand{\T}{^{\mathsf{T}}}
+\newcommand{\cv}[1]{[\,#1\,]\T}            % a column written across the line
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\proj}[2]{\operatorname{proj}_{#1}(#2)}
+\newcommand{\smat}[1]{\left[\begin{smallmatrix}#1\end{smallmatrix}\right]}
+\newcommand{\colsp}[1]{\operatorname{col}[#1]}
+\newcommand{\rowsp}[1]{\operatorname{row}[#1]}
+\newcommand{\nullsp}[1]{\operatorname{null}[#1]}
+\DeclareMathOperator{\spanop}{span}
+\DeclareMathOperator{\diagop}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\tr}{tr}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries\sffamily MATH 231 -- Midterm 2 Cheat Sheet}\\[1pt]
+{\small\sffamily Matrix Unit, Parts 1--6 and 8 \textbullet\ matrices, rank,
+ motions of the plane, projections, null space, elimination \textbullet\
+ Kevin Bedoya, Fall 2026}\\[1pt]
+{\footnotesize\sffamily\color{gray}[\S] = Matrix Unit section: Part 1 \S1--9,
+ Part 2 \S10--14, Part 3 \S15--21, Part 4 \S22--25, Part 5 \S26--29,
+ Part 6 \S30--34, Part 8 \S40--45}
+\end{center}
+\vspace{-4pt}
+
+\begin{multicols*}{3}
+\raggedcolumns
+
+%==============================================================================
+\sect{1}{Notation}
+%==============================================================================
+\begin{tabularx}{\linewidth}{@{}>{$}l<{$} >{\raggedright\arraybackslash}X@{}}
+\mt{A},\ \mt{B} & \textbf{matrices} (bold capitals) \\
+\vc{x},\ \vc{v} & \textbf{vectors} (bold): \emph{columns} \\
+\R^{m\times n} & real, $m$ rows, $n$ columns \\
+a_{ij} & the entry in row $i$, column $j$ \\
+\vc{a}_j;\ \vc{r}_i\T & column $j$; row $i$ \\
+{}[\,a,\,b\,] & a \emph{row}, in $\R^{1\times2}$ \\
+\cv{a,\,b} & a \emph{column}, in $\R^{2}$ \\
+\mt{A}\T & transpose: $(\mt{A}\T)_{ij}=a_{ji}$ \\
+\mt{I};\ \mt{0} & identity; zero matrix \\
+\vc{e}_j & column $j$ of $\mt{I}$ \\
+\vc{v}\T\vc{u};\ \vc{u}\vc{v}\T & inner; outer product \\
+\colsp{\mt{A}};\ \rowsp{\mt{A}} & column space; row space \\
+\nullsp{\mt{A}} & null space \\
+\rank;\ \nullity & $\dim\colsp{\mt{A}}$; $\dim\nullsp{\mt{A}}$ \\
+\diagop(s_1,s_2) & diagonal, with entries $s_1,s_2$ \\
+\tr\mt{A} & trace: sum of the diagonal \\
+\delta_{ij} & $1$ if $i=j$, else $0$ \\
+\end{tabularx}
+
+%==============================================================================
+\sect{2}{Matrix arithmetic}
+%==============================================================================
+\sub{2.1\enspace Shapes \src{\S3--\S4, \S6.5}}
+$\mt{A}\in\R^{m\times n}$ is \textbf{square} if $m=n$; a $2\times3$ (wide) is
+not a $3\times2$ (tall). A square matrix is \textbf{diagonal} if $a_{ij}=0$
+for $i\neq j$; \textbf{upper triangular} if $a_{ij}=0$ for $i>j$ (zeros below
+the diagonal), \textbf{lower} if $a_{ij}=0$ for $i<j$; \textbf{symmetric} if
+$\mt{A}\T=\mt{A}$. Diagonal $\Rightarrow$ symmetric; symmetric and triangular
+$\Rightarrow$ diagonal. \textbf{Banded}: nonzeros near the diagonal only;
+\textbf{sparse}: mostly zeros.
+
+\sub{2.2\enspace Sum, scaling, transpose \src{\S5--\S6}}
+Same shape only: $(\mt{A}+\mt{B})_{ij}=a_{ij}+b_{ij}$, \
+$(c\mt{A})_{ij}=c\,a_{ij}$. Each law is proved by comparing $(i,j)$ entries:
+\textbf{A1} $\mt{A}+\mt{B}=\mt{B}+\mt{A}$; \
+\textbf{A2} $(\mt{A}+\mt{B})+\mt{C}=\mt{A}+(\mt{B}+\mt{C})$; \
+\textbf{A3} $\mt{A}+\mt{0}=\mt{A}$; \
+\textbf{A4} $\mt{A}+(-\mt{A})=\mt{0}$; \
+\textbf{S1} $c(\mt{A}+\mt{B})=c\mt{A}+c\mt{B}$; \
+\textbf{S2} $(c+d)\mt{A}=c\mt{A}+d\mt{A}$; \
+\textbf{S3} $c(d\mt{A})=(cd)\mt{A}$; \
+\textbf{S4} $1\mt{A}=\mt{A}$; \
+\textbf{T1} $(\mt{A}\T)\T=\mt{A}$; \
+\textbf{T2} $(\mt{A}+\mt{B})\T=\mt{A}\T+\mt{B}\T$; \
+\textbf{T3} $(c\mt{A})\T=c\,\mt{A}\T$.
+
+\sub{2.3\enspace Products \src{\S2, \S7--\S8}}
+For $\mt{A}\in\R^{m\times p}$ and $\mt{B}\in\R^{p\times n}$, entry $(i,j)$ of
+$\mt{A}\mt{B}$ is (row $i$ of $\mt{A}$)$\,\cdot\,$(column $j$ of $\mt{B}$):
+\[
+  (\mt{A}\mt{B})_{ij}=\textstyle\sum_{k=1}^{p}a_{ik}b_{kj} .
+\]
+\textbf{Shapes}: $(m\times\underline{p})(\underline{p}\times n)\to m\times n$;
+the inner sizes must match, so check shapes first. \textbf{Two readings}: entry
+$i$ of $\mt{A}\vc{x}$ is $\vc{r}_i\T\vc{x}$ (by rows), and
+$\mt{A}\vc{x}=x_1\vc{a}_1+\dots+x_n\vc{a}_n$ (by columns).
+\textbf{Inner and outer}: $\vc{v}\T\vc{u}=\sum v_ku_k$ is $1\times1$;
+$\vc{u}\vc{v}\T$ has entries $u_iv_j$ and column $j$ equal to $v_j\vc{u}$.
+\ $\vc{v}\T\vc{v}=\norm{\vc{v}}^{2}$.
+
+{\setlength{\tabcolsep}{3pt}%
+\begin{tabular}{@{}l l@{}}
+\textbf{M1} & $(\mt{A}\mt{B})\mt{C}=\mt{A}(\mt{B}\mt{C})$ \\
+\textbf{M2} & $\mt{A}(\mt{B}+\mt{C})=\mt{A}\mt{B}+\mt{A}\mt{C}$ \\
+\textbf{M3} & $(\mt{A}+\mt{B})\mt{C}=\mt{A}\mt{C}+\mt{B}\mt{C}$ \\
+\textbf{M4} & $c(\mt{A}\mt{B})=(c\mt{A})\mt{B}=\mt{A}(c\mt{B})$ \\
+\textbf{M5} & $\mt{I}\mt{A}=\mt{A}\mt{I}=\mt{A}$ \\
+\textbf{M6} & $(\mt{A}\mt{B})\T=\mt{B}\T\mt{A}\T$ \ (the order reverses) \\
+\end{tabular}}
+
+\warn{$\mt{A}\mt{B}\neq\mt{B}\mt{A}$ in general: $\mt{B}\mt{A}$ may be
+undefined, a different shape, or the same shape and still different.}
+
+\sub{2.4\enspace Trace \src{\S9}}
+$\tr\mt{A}=\sum_i a_{ii}$ ($\mt{A}$ square).
+\textbf{R1} $\tr(\mt{A}+\mt{B})=\tr\mt{A}+\tr\mt{B}$; \
+\textbf{R2} $\tr(c\mt{A})=c\tr\mt{A}$; \
+\textbf{R3} $\tr\mt{A}\T=\tr\mt{A}$; \
+\textbf{R4} $\tr(\mt{A}\mt{B})=\tr(\mt{B}\mt{A})$, even when $\mt{A}\mt{B}$
+and $\mt{B}\mt{A}$ differ in size. \
+$\tr(\mt{A}\T\mt{A})=\sum_{i,j}a_{ij}^{2}$, but
+$\tr(\mt{A}\mt{B})\neq\tr\mt{A}\,\tr\mt{B}$ in general.
+
+%==============================================================================
+\sect{3}{Column space, rank, linear maps}
+%==============================================================================
+\sub{3.1\enspace Column and row space \src{\S10--\S11}}
+For $\mt{A}\in\R^{m\times n}$, the subspace of $\R^{m}$
+\[
+  \colsp{\mt{A}}=\{\mt{A}\vc{x}:\vc{x}\in\R^{n}\}
+  =\spanop\{\vc{a}_1,\dots,\vc{a}_n\}
+\]
+is everything $\mt{A}$ can produce.
+\shade{\textbf{Solvability.} $\mt{A}\vc{x}=\vc{b}$ has a solution
+$\iff\vc{b}\in\colsp{\mt{A}}$.}
+$\rowsp{\mt{A}}=\spanop\{\text{rows}\}=\colsp{\mt{A}\T}\subseteq\R^{n}$:
+usually a different subspace (the same when $\mt{A}$ is symmetric). A column
+that is a combination of the others adds nothing to $\colsp{\mt{A}}$.
+
+\sub{3.2\enspace Rank \src{\S12}}
+$\rank\mt{A}=\dim\colsp{\mt{A}}=$ the largest number of independent columns.
+\begin{itemize}
+  \item $\rank\mt{A}\le\min(m,n)$; zero matrix: $0$; $\mt{I}_n$: $n$.
+  \item \textbf{Row rank $=$ column rank}: $\rank\mt{A}\T=\rank\mt{A}$.
+  \item $\vc{u}\vc{v}\T$ with $\vc{u},\vc{v}\neq\vc{0}$ has rank $1$; its
+        column space is $\spanop\{\vc{u}\}$.
+\end{itemize}
+
+\sub{3.3\enspace A matrix as a function \src{\S13}}
+$\vc{x}\mapsto\mt{A}\vc{x}$ sends $\R^{n}\to\R^{m}$. $T$ is \textbf{linear} if
+$T(\vc{x}+\vc{y})=T(\vc{x})+T(\vc{y})$ and $T(c\vc{x})=c\,T(\vc{x})$ for all
+$\vc{x},\vc{y},c$. Every matrix is linear (M2, M4), and $T(\vc{0})=\vc{0}$:
+\emph{a linear map never moves the origin.}
+\shade{\textbf{Column $j$ of $\mt{A}$ is $\mt{A}\vc{e}_j$.} A linear $T$ is
+multiplication by $\bigl[\,T(\vc{e}_1)\ \cdots\ T(\vc{e}_n)\,\bigr]$.}
+The unit square goes to the parallelogram with sides $\vc{a}_1,\vc{a}_2$;
+grid lines stay parallel and evenly spaced.
+
+%==============================================================================
+\sect{4}{The \texorpdfstring{$2\times2$}{2x2} determinant}
+%==============================================================================
+\sub{4.1\enspace The formula \src{\S14.1}}
+\shade{\centering$\displaystyle\det\begin{bmatrix}a&b\\c&d\end{bmatrix}=ad-bc$\par}
+The main diagonal minus the other: the vector unit's $D$ for the columns
+$\cv{a,c},\cv{b,d}$. \ $\det\smat{2&1\\1&2}=3$, $\det\smat{1&2\\2&4}=0$,
+$\det\smat{0&1\\1&0}=-1$, $\det\mt{I}=1$.
+
+\sub{4.2\enspace The determinant decides the rank \src{\S14.2, \S34.3}}
+For $\mt{A}\in\R^{2\times2}$ these are equivalent: $\det\mt{A}\neq0$; the
+columns are independent; $\rank\mt{A}=2$; $\colsp{\mt{A}}=\R^{2}$;
+$\mt{A}\vc{x}=\vc{b}$ is solvable for every $\vc{b}$;
+$\nullsp{\mt{A}}=\{\vc{0}\}$; $\mt{A}$ is invertible.
+
+{\setlength{\tabcolsep}{3pt}%
+\begin{tabular}{@{}c c l l@{}}
+\toprule
+rank & $\det$ & $\colsp{\mt{A}}$ & the plane is \\
+\midrule
+$2$ & $\neq0$ & $\R^{2}$ & moved onto all of it \\
+$1$ & $0$ & line through $\vc{0}$ & flattened onto it \\
+$0$ & $0$ & $\{\vc{0}\}$ & crushed to $\vc{0}$ \\
+\bottomrule
+\end{tabular}}
+
+\sub{4.3\enspace The sign: orientation \src{\S14.4, \S21.3}}
+From $\vc{e}_1$ to $\vc{e}_2$ is a counterclockwise turn. Compare the turn
+from $\vc{a}_1=\mt{A}\vc{e}_1$ to $\vc{a}_2=\mt{A}\vc{e}_2$ (the short way):
+\begin{itemize}
+  \item $\det\mt{A}>0$: \emph{counterclockwise}. Orientation is kept; the
+        plane is not turned over.
+  \item $\det\mt{A}<0$: \emph{clockwise}. The plane is flipped as in a
+        mirror; a letter F comes out reversed.
+  \item $\det\mt{A}=0$: $\vc{a}_1\parallel\vc{a}_2$; the plane is flattened.
+\end{itemize}
+Swapping the two columns flips the sign. \ $\det=+1$: rotations, shears;
+$\det=-1$: reflections; $\det=0$: projections onto a line;
+$\det\diagop(s_1,s_2)=s_1s_2$, negative when exactly one axis is reversed. In the
+plane, an orthogonal matrix with $\det=+1$ is a \textbf{rotation}; with
+$\det=-1$, a \textbf{reflection}.
+
+%==============================================================================
+\sect{5}{Matrices that move the plane}
+%==============================================================================
+\sub{5.1\enspace The recipe \src{\S15}}
+Find where the motion sends $\vc{e}_1$ and $\vc{e}_2$; those are columns 1
+and 2. Only for \emph{linear} motions: they keep the origin, send lines
+through $\vc{0}$ to lines through $\vc{0}$ (or to $\vc{0}$), and keep grid
+lines parallel and evenly spaced. Off-diagonal entries mix the coordinates.
+\textbf{``First $\mt{B}$, then $\mt{A}$''} is $\mt{A}\mt{B}$: the motion done
+first sits next to $\vc{x}$.
+
+\sub{5.2\enspace The gallery \src{\S16--\S19}}
+{\setlength{\tabcolsep}{2.5pt}%
+\begin{tabular}{@{}l c l@{}}
+\toprule
+motion & matrix & $\cv{x,y}\mapsto$ \\
+\midrule
+uniform scaling & $\alpha\mt{I}$ & $\cv{\alpha x,\,\alpha y}$ \\
+scale the axes & $\diagop(s_1,s_2)$ & $\cv{s_1x,\,s_2y}$ \\
+horizontal shear & $\smat{1&k\\0&1}$ & $\cv{x+ky,\,y}$ \\
+vertical shear & $\smat{1&0\\k&1}$ & $\cv{x,\,kx+y}$ \\
+turn $90^{\circ}$ ccw, $\mt{J}$ & $\smat{0&-1\\1&0}$ & $\cv{-y,\,x}$ \\
+reflect in $x$-axis & $\diagop(1,-1)$ & $\cv{x,\,-y}$ \\
+reflect in $y$-axis & $\diagop(-1,1)$ & $\cv{-x,\,y}$ \\
+reflect in $y=x$ & $\smat{0&1\\1&0}$ & $\cv{y,\,x}$ \\
+reflect in $y=-x$ & $\smat{0&-1\\-1&0}$ & $\cv{-y,\,-x}$ \\
+project on $x$-axis & $\diagop(1,0)$ & $\cv{x,\,0}$ \\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+$\diagop(s_1,s_2)$ turns the unit circle into an ellipse with semi-axes
+$|s_1|,|s_2|$. $\mt{J}^{2}=-\mt{I}$ (like $i^{2}=-1$); each reflection squares
+to $\mt{I}$; the projection satisfies $\mt{P}^{2}=\mt{P}$.
+
+\sub{5.3\enspace Translation \src{\S17}}
+$\vc{x}\mapsto\vc{x}+\vc{t}$, $\vc{t}\neq\vc{0}$, moves the origin: it is
+\emph{not linear}, and no $2\times2$ matrix does it. In \textbf{homogeneous
+coordinates} $\cv{x,y,1}$ it is
+$\smat{1&0&t_1\\0&1&t_2\\0&0&1}\smat{x\\y\\1}=\smat{x+t_1\\y+t_2\\1}$, and a
+$2\times2$ $\mt{M}$ becomes $\smat{\mt{M}&\vc{0}\\\vc{0}\T&1}$, so motions
+chain by $3\times3$ products.
+
+\sub{5.4\enspace Length-preserving matrices \src{\S20}}
+For square $\mt{A}$, equivalent: $\norm{\mt{A}\vc{x}}=\norm{\vc{x}}$ for every
+$\vc{x}$; \ $\mt{A}\T\mt{A}=\mt{I}$; \ the columns are \textbf{orthonormal},
+$\vc{a}_i\T\vc{a}_j=\delta_{ij}$ (unit length, pairwise $\perp$). Then
+$(\mt{A}\vc{x})\T(\mt{A}\vc{y})=\vc{x}\T\vc{y}$: angles are kept too.
+\textbf{Lemma}: $\mt{M}$ symmetric and $\vc{x}\T\mt{M}\vc{x}=0$ for all
+$\vc{x}$ $\Rightarrow\mt{M}=\mt{0}$ (use $\vc{e}_i\T\mt{M}\vc{e}_j=m_{ij}$);
+false without symmetry, as $\vc{x}\T\mt{J}\vc{x}=0$.
+
+\textbf{Orthogonal matrix}: $\mt{Q}\T\mt{Q}=\mt{Q}\mt{Q}\T=\mt{I}$.
+\warn{Orthonormal, not just orthogonal, columns: $\diagop(2,1)$ is not
+orthogonal. A shear ($k\neq0$) has $\det=1$ and is not orthogonal
+either.}
+
+\sub{5.5\enspace Every \texorpdfstring{$2\times2$}{2x2} orthogonal matrix \src{\S21}}
+The vectors $\perp\cv{a,c}\neq\vc{0}$ are the multiples of $\cv{-c,a}$. So,
+with $a^{2}+c^{2}=1$, $\mt{Q}$ is either $\smat{a&-c\\c&a}$, a
+\textbf{rotation} ($\det=1$), or $\smat{a&c\\c&-a}$, a \textbf{reflection}
+($\det=-1$); the reflection fixes $\cv{1+a,\,c}$, on its mirror.
+
+\sub{5.6\enspace Rotation by \texorpdfstring{$\theta$}{theta} \src{\S24}}
+$\vc{e}_1\mapsto\cv{\cos\theta,\sin\theta}$ and
+$\vc{e}_2\mapsto\cv{-\sin\theta,\cos\theta}$, so, counterclockwise,
+\[
+  \mt{R}_\theta=\begin{bmatrix}\cos\theta&-\sin\theta\\
+                               \sin\theta&\cos\theta\end{bmatrix}.
+\]
+\begin{itemize}
+  \item $\mt{R}_0=\mt{I}$, $\mt{R}_{\pi/2}=\mt{J}$, $\mt{R}_\pi=-\mt{I}$,
+        $\mt{R}_{\pi/4}=\tfrac{1}{\sqrt2}\smat{1&-1\\1&1}$.
+  \item $\mt{R}_\theta\T\mt{R}_\theta=\mt{I}$, $\det\mt{R}_\theta=1$, and
+        $\mt{R}_\theta^{-1}=\mt{R}_{-\theta}=\mt{R}_\theta\T$.
+  \item $\mt{R}_\alpha\mt{R}_\beta=\mt{R}_{\alpha+\beta}=\mt{R}_\beta\mt{R}_\alpha$:
+        plane rotations commute. $\mt{R}_\theta\cv{\cos t,\sin t}$ gives the
+        angle-addition formulas.
+  \item $\mt{F}_\theta=\smat{\cos\theta&\sin\theta\\\sin\theta&-\cos\theta}
+        =\mt{R}_\theta\diagop(1,-1)$ reflects across the line at angle
+        $\theta/2$.
+\end{itemize}
+
+\sub{5.7\enspace Rotations of \texorpdfstring{$\R^{3}$}{R3} \src{\S25}}
+A plane through $\vc{0}$ turns by $\theta$; the axis $\perp$ to it is fixed.
+With $c=\cos\theta$, $s=\sin\theta$:
+\begin{gather*}
+  \mt{R}_z=\smat{c&-s&0\\s&c&0\\0&0&1},\quad
+  \mt{R}_x=\smat{1&0&0\\0&c&-s\\0&s&c},\\
+  \mt{R}_y=\smat{c&0&s\\0&1&0\\-s&0&c}.
+\end{gather*}
+All orthogonal. In space order matters:
+$\mt{R}_x\mt{R}_z\neq\mt{R}_z\mt{R}_x$.
+
+\sub{5.8\enspace Exact values}
+{\setlength{\tabcolsep}{3.2pt}%
+\begin{tabular}{@{}>{$}c<{$} *{8}{>{$}c<{$}}@{}}
+\toprule
+\theta & 0 & \frac\pi6 & \frac\pi4 & \frac\pi3 & \frac\pi2 & \frac{2\pi}3
+       & \frac{3\pi}4 & \pi \\
+\midrule
+\cos & 1 & \frac{\sqrt3}2 & \frac{\sqrt2}2 & \frac12 & 0 & -\frac12
+     & -\frac{\sqrt2}2 & -1 \\
+\sin & 0 & \frac12 & \frac{\sqrt2}2 & \frac{\sqrt3}2 & 1 & \frac{\sqrt3}2
+     & \frac{\sqrt2}2 & 0 \\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+$\cos(-\theta)=\cos\theta$, $\sin(-\theta)=-\sin\theta$,
+$\cos^{2}\theta+\sin^{2}\theta=1$.
+
+%==============================================================================
+\sect{6}{Projections and direct sums}
+%==============================================================================
+\sub{6.1\enspace Projection onto a line \src{\S26}}
+For $\vc{u}\neq\vc{0}$,
+$\proj{\vc{u}}{\vc{v}}=\frac{\vc{u}\T\vc{v}}{\vc{u}\T\vc{u}}\,\vc{u}
+=\mt{P}_{\vc{u}}\vc{v}$, where
+\[
+  \mt{P}_{\vc{u}}=\frac{\vc{u}\vc{u}\T}{\vc{u}\T\vc{u}}
+  \qquad\bigl(=\uv{u}\uv{u}\T\text{ for a unit }\uv{u}\bigr).
+\]
+It depends only on the line: $\mt{P}_{c\vc{u}}=\mt{P}_{\vc{u}}$. It is
+symmetric, has rank $1$ and $\colsp{\mt{P}_{\vc{u}}}=\spanop\{\vc{u}\}$; it
+keeps the line ($\mt{P}_{\vc{u}}\vc{u}=\vc{u}$) and crushes the
+perpendicular ($\vc{w}\perp\vc{u}\Rightarrow\mt{P}_{\vc{u}}\vc{w}=\vc{0}$).
+E.g.\ $\vc{u}=\cv{1,1}$: $\frac12\smat{1&1\\1&1}$; \ $\vc{u}=\cv{2,1}$:
+$\frac15\smat{4&2\\2&1}$; \ $\vc{u}=\cv{1,1,1}$: $\frac13$(all ones), which
+replaces each entry by the average.
+
+\sub{6.2\enspace Idempotence \src{\S27}}
+A square $\mt{P}$ is a \textbf{projection} if $\mt{P}^{2}=\mt{P}$ (twice $=$
+once), and an \textbf{orthogonal projection} if also $\mt{P}\T=\mt{P}$; then
+$\vc{v}-\mt{P}\vc{v}$ is $\perp$ every vector of $\colsp{\mt{P}}$.
+\begin{itemize}
+  \item Yes: $\mt{I}$, $\mt{0}$, $\diagop(1,0)$, every $\mt{P}_{\vc{u}}$. \
+        No: $\mt{J}$ ($\mt{J}^{2}=-\mt{I}$), $2\mt{I}$.
+  \item \textbf{Slanted}: $\smat{1&1\\0&0}$ is a projection but not
+        orthogonal; it sends $\cv{x,y}\mapsto\cv{x+y,\,0}$, sliding along
+        $\cv{1,-1}$.
+\end{itemize}
+
+\sub{6.3\enspace Complement and reflection \src{\S28}}
+If $\mt{P}$ is a projection, so is $\mt{I}-\mt{P}$:
+$(\mt{I}-\mt{P})^{2}=\mt{I}-2\mt{P}+\mt{P}^{2}=\mt{I}-\mt{P}$ (orthogonal if
+$\mt{P}$ is). Also $\mt{P}(\mt{I}-\mt{P})=(\mt{I}-\mt{P})\mt{P}=\mt{0}$ and
+$(\mt{I}-\mt{P}_{\vc{u}})\vc{v}=\vc{v}-\proj{\vc{u}}{\vc{v}}$.
+\textbf{In $\R^{2}$}: if $\vc{u}=\cv{a,b}\neq\vc{0}$ and $\vc{v}=\cv{-b,a}$,
+then $\mt{P}_{\vc{u}}+\mt{P}_{\vc{v}}=\mt{I}$.
+
+\textbf{Reflection} across $\spanop\{\vc{u}\}$ keeps the piece along $\vc{u}$
+and reverses the rest:
+\[
+  \mt{F}=2\mt{P}_{\vc{u}}-\mt{I}\quad(=\mt{P}_{\vc{u}}-\mt{P}_{\vc{v}}\text{ in }\R^{2}).
+\]
+It is symmetric, orthogonal, and $\mt{F}^{2}=\mt{I}$. $\vc{u}=\vc{e}_1$ gives
+$\diagop(1,-1)$; $\vc{u}=\cv{1,1}$ gives $\smat{0&1\\1&0}$.
+
+\sub{6.4\enspace The Householder reflector \src{\S28.5--\S28.7}}
+To send $\vc{u}\in\R^{2}$ to $\norm{\vc{u}}\vc{e}_1$, reflect across the line
+through the average of the two:
+\[
+  \vc{m}=\tfrac12\bigl(\vc{u}+\norm{\vc{u}}\vc{e}_1\bigr),\
+  \vc{v}=\vc{m}/\norm{\vc{m}},\
+  \mt{H}=2\vc{v}\vc{v}\T-\mt{I}.
+\]
+Then $\mt{H}\vc{u}=\norm{\vc{u}}\vc{e}_1$, because
+$\mt{P}_{\vc{m}}\vc{u}=\vc{m}$. Check:
+$\mt{H}=\frac{1}{\norm{\vc{u}}}\smat{u_1&u_2\\u_2&-u_1}$, $\det\mt{H}=-1$.
+E.g.\ $\vc{u}=\cv{3,4}$: $\vc{m}=\cv{4,2}$, $\mt{H}=\frac15\smat{3&4\\4&-3}$.
+Same as $\mt{I}-2\vc{w}\vc{w}\T$, $\vc{w}$ a unit vector along
+$\vc{u}-\norm{\vc{u}}\vc{e}_1$. If $\vc{u}$ is on the negative $x$-axis,
+$\vc{m}=\vc{0}$: use $\diagop(-1,1)$.
+
+% Keeps this heading from being stranded at the foot of a column.
+\needspace{3\baselineskip}
+\sub{6.5\enspace Direct sums \src{\S29}}
+$V=U\oplus W$ if every $\vc{x}\in V$ is $\vc{u}+\vc{w}$ ($\vc{u}\in U$,
+$\vc{w}\in W$) in \emph{exactly one} way.
+\shade{\textbf{Test.} $V=U\oplus W$ $\iff$ every vector of $V$ is such a sum
+\emph{and} $U\cap W=\{\vc{0}\}$.}
+\begin{itemize}
+  \item Any projection: $\R^{n}=\colsp{\mt{P}}\oplus\colsp{\mt{I}-\mt{P}}$,
+        via $\vc{x}=\mt{P}\vc{x}+(\mt{I}-\mt{P})\vc{x}$.
+  \item $\vc{u}\perp\vc{v}$ nonzero in $\R^{2}$:
+        $\R^{2}=\spanop\{\vc{u}\}\oplus\spanop\{\vc{v}\}$, and
+        $\norm{\vc{x}}^{2}=\norm{\mt{P}_{\vc{u}}\vc{x}}^{2}+\norm{\mt{P}_{\vc{v}}\vc{x}}^{2}$.
+  \item Orthogonality is \emph{not} required:
+        $\R^{2}=\spanop\{\cv{1,0}\}\oplus\spanop\{\cv{-1,1}\}$ (the slanted
+        projection), where Pythagoras fails.
+\end{itemize}
+
+%==============================================================================
+\sect{7}{Null space, rank--nullity, inverse}
+%==============================================================================
+\sub{7.1\enspace Full rank \src{\S30.1}}
+$\mt{A}\in\R^{m\times n}$ has \textbf{full column rank} if $\rank\mt{A}=n$
+(independent columns), and \textbf{full row rank} if $\rank\mt{A}=m$
+($\colsp{\mt{A}}=\R^{m}$). For $m\ge n$, \textbf{full rank} means
+$\rank\mt{A}=n$; a square one has both. Otherwise
+\textbf{rank-deficient}.
+
+\sub{7.2\enspace Images, invariant subspaces \src{\S30.3--\S30.4}}
+$\mt{A}(W)=\{\mt{A}\vc{w}:\vc{w}\in W\}$ is a subspace, with
+$\dim\mt{A}(W)\le\dim W$. For square $\mt{A}$, $W$ is \textbf{invariant} if
+$\mt{A}\vc{w}\in W$ for every $\vc{w}\in W$. Always: $\{\vc{0}\}$, $\R^{n}$,
+$\colsp{\mt{A}}$. Shear: the $x$-axis. $\mt{P}_{\vc{u}}$, reflections: the
+line and its perpendicular. $\mt{R}_\theta$, $\theta\neq k\pi$: no line. An
+invariant line $\spanop\{\vc{v}\}$ means $\mt{A}\vc{v}=\lambda\vc{v}$.
+
+\sub{7.3\enspace The null space \src{\S31}}
+$\nullsp{\mt{A}}=\{\vc{x}\in\R^{n}:\mt{A}\vc{x}=\vc{0}\}$, a subspace of the
+\emph{inputs} $\R^{n}$ ($\colsp{\mt{A}}$ is in the outputs $\R^{m}$);
+$\nullity\mt{A}=\dim\nullsp{\mt{A}}$.
+\begin{itemize}
+  \item $\nullsp{\mt{A}}=\{\vc{0}\}\iff$ independent columns $\iff$ full
+        column rank. A null vector records a dependence:
+        $\mt{A}\cv{-2,-3,1}=\vc{0}$ says $\vc{a}_3=2\vc{a}_1+3\vc{a}_2$.
+  \item $\mt{A}\vc{x}=\mt{A}\vc{y}\iff\vc{x}-\vc{y}\in\nullsp{\mt{A}}$: the
+        null space is what $\mt{A}$ forgets ($\{\vc{0}\}$: \textbf{one-to-one}).
+  \item Every vector of $\nullsp{\mt{A}}$ is $\perp$ every vector of
+        $\rowsp{\mt{A}}$.
+  \item $\nullsp{\smat{1&2\\2&4}}=\spanop\{\cv{-2,1}\}$;
+        $\nullsp{\vc{u}\vc{v}\T}=\{\vc{x}:\vc{v}\T\vc{x}=0\}$
+        ($\vc{u}\neq\vc{0}$).
+\end{itemize}
+\shade{\textbf{Solution sets.} If $\mt{A}\vc{x}_p=\vc{b}$, all solutions are
+$\vc{x}_p+\vc{z}$, $\vc{z}\in\nullsp{\mt{A}}$. So $\mt{A}\vc{x}=\vc{b}$ has
+\textbf{none} if $\vc{b}\notin\colsp{\mt{A}}$; \textbf{exactly one} if
+$\vc{b}\in\colsp{\mt{A}}$ and $\nullsp{\mt{A}}=\{\vc{0}\}$;
+\textbf{infinitely many} if $\vc{b}\in\colsp{\mt{A}}$ and
+$\nullsp{\mt{A}}\neq\{\vc{0}\}$.}
+
+\sub{7.4\enspace Rank--nullity \src{\S32--\S33}}
+\[
+  \boxed{\ \rank\mt{A}+\nullity\mt{A}=n\ }\quad(n\text{ columns})
+\]
+\begin{itemize}
+  \item \textbf{Square}: $\nullsp{\mt{A}}=\{\vc{0}\}\iff\rank\mt{A}=n\iff
+        \colsp{\mt{A}}=\R^{n}$.
+  \item \textbf{Wide} ($m<n$): $\nullity\mt{A}\ge n-m>0$, so
+        $\mt{A}\vc{x}=\vc{0}$ has nonzero solutions.
+  \item \textbf{Tall} ($m>n$): $\rank\mt{A}\le n<m$, so some $\vc{b}$ have no
+        solution.
+  \item $\nullsp{\mt{A}\T\mt{A}}=\nullsp{\mt{A}}$, so
+        $\rank(\mt{A}\T\mt{A})=\rank\mt{A}$; the symmetric $n\times n$ matrix
+        $\mt{A}\T\mt{A}$ has rank $n\iff$ the columns of $\mt{A}$ are
+        independent.
+\end{itemize}
+
+\sub{7.5\enspace The \texorpdfstring{$2\times2$}{2x2} inverse \src{\S34}}
+$\mt{A}^{-1}$ satisfies $\mt{A}\mt{A}^{-1}=\mt{A}^{-1}\mt{A}=\mt{I}$; there is
+at most one. If $ad-bc\neq0$,
+\[
+  \begin{bmatrix}a&b\\c&d\end{bmatrix}^{-1}
+  =\frac{1}{ad-bc}\begin{bmatrix}d&-b\\-c&a\end{bmatrix}
+\]
+(swap the diagonal, negate the off-diagonal, divide by $\det$). If
+$ad-bc=0$ there is none: $\mt{A}$ merges inputs. Solve
+$\mt{A}\vc{x}=\vc{b}$ by $\vc{x}=\mt{A}^{-1}\vc{b}$.
+\begin{itemize}
+  \item $\mt{R}_\theta^{-1}=\mt{R}_{-\theta}$; \
+        $\smat{1&k\\0&1}^{-1}=\smat{1&-k\\0&1}$; \
+        $\diagop(s_1,s_2)^{-1}=\diagop(\tfrac1{s_1},\tfrac1{s_2})$.
+  \item $\mt{F}^{-1}=\mt{F}$ (reflection); $\mt{Q}^{-1}=\mt{Q}\T$
+        (orthogonal); a projection other than $\mt{I}$ has none.
+  \item $(\mt{A}\mt{B})^{-1}=\mt{B}^{-1}\mt{A}^{-1}$: the order reverses.
+\end{itemize}
+
+%==============================================================================
+\sect{8}{Gaussian elimination}
+%==============================================================================
+\sub{8.1\enspace Row operations \src{\S40}}
+On the augmented matrix $[\,\mt{A}\mid\vc{b}\,]$, one row per equation:
+\textbf{(E1)} swap two rows; \textbf{(E2)} scale a row by a \emph{nonzero}
+number; \textbf{(E3)} add a multiple of one row to another. They do
+\emph{not} change the solutions. Doing one to $\mt{A}$ is $\mt{E}\mt{A}$,
+where the \textbf{elementary matrix} $\mt{E}$ is that operation done to
+$\mt{I}$: a swap is a reflection, a scale a scaling, a replacement a shear.
+
+\sub{8.2\enspace Triangular systems \src{\S41}}
+\textbf{Back substitution} for upper triangular $\mt{U}\vc{x}=\vc{c}$, from
+$i=n$ up:
+$x_i=\frac{1}{u_{ii}}\bigl(c_i-\sum_{j>i}u_{ij}x_j\bigr)$. \textbf{Forward
+substitution} for lower triangular, from $i=1$ down. Both need every
+$u_{ii}\neq0$.
+
+\sub{8.3\enspace Elimination, row-echelon form \src{\S42--\S43}}
+Column by column, use the \textbf{pivot} $a_{kk}$ to clear the entries below
+it: $R_i\gets R_i-m_{ik}R_k$, $m_{ik}=a_{ik}/a_{kk}$. A zero pivot: swap with
+a lower row that is nonzero there (if none, move right). Then back
+substitute.
+
+\textbf{Row-echelon form (REF)}: zero rows at the bottom, and each row's first
+nonzero entry (its \textbf{pivot}) is strictly right of the pivot above; a
+square REF is upper triangular. \textbf{Reduced} (RREF): also every pivot is
+$1$ and is the only nonzero entry in its column. Each matrix has exactly one
+RREF.
+
+\sub{8.4\enspace Pivots, free variables, bases \src{\S43}}
+Pivot columns hold the \textbf{pivot variables}; the others are
+\textbf{free}. Give each free variable a parameter and solve for the pivot
+variables: $\vc{x}=\vc{x}_p+s\,\vc{z}_1+t\,\vc{z}_2+\cdots$.
+\begin{itemize}
+  \item The columns \emph{of $\mt{A}$} (not of the RREF) in the pivot
+        positions are a basis of $\colsp{\mt{A}}$; $\rank\mt{A}=\#$pivots.
+  \item One free variable $=1$ and the others $=0$, for each in turn: a basis
+        of $\nullsp{\mt{A}}$; $\nullity\mt{A}=\#$free.
+  \item $\#$pivots $+$ $\#$free $=n$: rank--nullity again.
+\end{itemize}
+
+\sub{8.5\enspace Consistency \src{\S44--\S45}}
+\textbf{Homogeneous} $\mt{A}\vc{x}=\vc{0}$ always has $\vc{x}=\vc{0}$; it has
+nontrivial solutions $\iff$ there is a free variable $\iff\rank\mt{A}<n$,
+always so when $m<n$.
+
+\textbf{General $\vc{b}$}: a REF row $[\,0\ \cdots\ 0\mid c\,]$ with $c\neq0$
+says $0=c$: \textbf{no solution}. Otherwise the system is
+\textbf{consistent}, with \textbf{one} solution if no variable is free and
+\textbf{infinitely many} if one is. Consistent
+$\iff\rank[\,\mt{A}\mid\vc{b}\,]=\rank\mt{A}\iff\vc{b}\in\colsp{\mt{A}}$.
+\textbf{Overdetermined} ($m>n$): usually none. \textbf{Underdetermined}
+($m<n$): none, or infinitely many.
+
+\shade{\textbf{Quick checks.} Check shapes before multiplying; substitute
+solutions back. A projection: $\mt{P}^{2}=\mt{P}$. Orthogonal:
+$\mt{Q}\T\mt{Q}=\mt{I}$. Inverse: $\mt{A}\mt{A}^{-1}=\mt{I}$. Null vector:
+$\mt{A}\vc{z}=\vc{0}$. $\rank+\nullity=n$. A subspace contains $\vc{0}$ and is
+closed under $+$ and scaling. To prove a matrix identity, compare $(i,j)$
+entries or use the laws, naming each one.}
+
+\end{multicols*}
+\end{document}
