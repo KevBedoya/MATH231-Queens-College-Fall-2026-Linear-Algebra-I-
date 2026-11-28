@@ -1,0 +1,951 @@
+%==============================================================================
+%  MATH 231 -- Linear Algebra I (Queens College, Fall 2026)
+%  PROJECT 2 -- House Prices and Eigencats
+%
+%  STATUS: DRAFT 1, 2026-11-17.  The instructor asked for a first draft to
+%  iterate on.  Not distributed.  2026-11-28: the written report (both
+%  choices) and the "Optional and ungraded" section removed at the
+%  instructor's request; the code is now the whole grade.  Also 2026-11-28:
+%  Choice 1 no longer has students write elimination and back substitution
+%  (the instructor: it adds complexity).  The normal equations are formed and
+%  solved with np.linalg.solve; the solve() step is gone, and the Choice 1
+%  steps after it moved up by one.
+%  Also 2026-11-28: a "student pass" (each choice completed from the handout
+%  and starter alone, without the reference) found both choices completable
+%  and every checkpoint right.  Fixes from it: top_eigenpairs now fixes each
+%  eigenvector's sign (largest-size entry positive), since eigh's signs
+%  differ between Accelerate (macOS) and OpenBLAS (Windows/Linux) and the
+%  Step 2.4 checkpoint read them; the old Step 2.9 split into 2.9 (new cats)
+%  and 2.10 (SVD), to match runproject2.py; Step 2.3 now proves the Gram
+%  trick in one line; Step 2.8 has a checkpoint; Step 1.5 says which R^2
+%  formula to use (the cos^2 form fails on the test houses); np.linalg.norm
+%  is allowed in Choice 1; small wording fixes.
+%
+%  WHAT IT IS.  The final project, a Python project with two self-contained
+%  choices.  Each student completes ONE choice -- names it with TRACK at the
+%  top of project2.py -- and is graded on that choice only.
+%     Choice 1  (TRACK "houses")     a linear-regression pipeline on real house
+%             sales (Ames, Iowa): design matrix, normal equations solved
+%             with np.linalg.solve, then the statistics (RMSE, R^2,
+%             standard errors, t) with a walkthrough of what each one
+%             means.  Mostly implementation, heavily guided.
+%             The data supply the teaching moments: bedrooms alone +$11,918
+%             (t = 6.1), but -$32,878 (t = -22.5) once living area is in the
+%             model; total rooms then adds nothing (t = -0.28); the residual
+%             plot is U-shaped (the model is linear, prices are not).
+%     Choice 2  (TRACK "eigencats")  eigenfaces for cats: 1,500 aligned cat
+%             faces, 64 x 64 grayscale, as vectors in R^4096; mean cat,
+%             eigencats by the small-matrix (Gram) trick of Turk and Pentland,
+%             projection, reconstruction, explained variance, walks along the
+%             eigencats, random cats, a "cat detector", and the same
+%             eigencats from the SVD.  The eigensolver is PROVIDED
+%             (top_eigenpairs wraps np.linalg.eigh) and explained at a high
+%             level, as the instructor asked: advanced machinery abstracted
+%             away, mostly implementation and experimentation.
+%
+%  INSTRUCTOR'S SPEC (2026-11-17): Choice 1 = "implementation of the normal
+%  equations, solving the system and then analyzing statistics", with a
+%  walkthrough on interpreting the quantities, since students have not had
+%  the statistics; more time on the (extensively guided) pipeline.  Revised
+%  2026-11-28: "elimination and back substitution should be skipped entirely
+%  ... the normal equation should be formed and solved via
+%  np.linalg.solve()".  Choice 2
+%  = "eigen-cats", the analogue of eigenfaces, "mostly implementation and
+%  experimentation with instructional walkthrough on what everything means".
+%
+%  ONE CHOICE EACH.  Same machinery as Project 1: runproject2.py runs only the
+%  choice TRACK names (the grader runs it with no arguments); "python
+%  runproject2.py eigencats" or "all" runs another.  play.py shows the live
+%  pictures for the selected choice.
+%
+%  GRADING.  Every choice is out of 100, all of it code: there is no written
+%  report.  The per-function weights are the old 55-point code split scaled
+%  to 100, keeping equal weights equal (Choice 1 without solve: 39 points
+%  scaled, with fit, inverse and standard_errors at 16; Choice 2: center,
+%  reconstruct and explained_variance at 15), and are a proposal.  The
+%  "nothing to write" steps (1.7, 1.8, 2.7, 2.8, 2.9, 2.10) stay: runproject2.py prints their
+%  results and figures, but they carry no points.
+%  NOTE: the syllabus still says each project comes with a written report
+%  (the outcomes list, and "Python implementations with a written report" in
+%  the grading table).  Left unchanged on 2026-11-28 at the instructor's
+%  choice; Project 1 still has its report.
+%
+%  LECTURES IT RESTS ON.  Choice 1: matrix unit Sec. 46-49 (least squares),
+%  51.4 (the inverse, one column at a time); np.linalg.solve stands in for
+%  the elimination of Part 8.  Choice 2: vector unit Sec. 12
+%  (projection) and 21.6 (orthogonal bases), matrix unit Sec. 28.6
+%  (Householder, in the eigh remark), and the eigen unit's three lectures
+%  (eigenvalues and eigenvectors; diagonalization; the SVD), cited by Part
+%  only since they are not written yet.  AS OF NOV 17 the lecture log stops
+%  at matrix Part 8: least squares and the eigen unit have not been lectured.
+%  So, as in Project 1, every algorithm and every formula is stated in full
+%  in a box, and the handout is self-contained.
+%
+%  DATA.  Both data files ship in starter/ (see data.py for the loaders).
+%     houses.csv (105 KB): De Cock, "Ames, Iowa: Alternative to the Boston
+%       Housing Data as an End of Semester Regression Project", JSE 19(3),
+%       2011, from jse.amstat.org.  2,930 sales; 2 with missing values and the
+%       5 over 4,000 sq ft (the paper's advice) dropped: 2,923 houses, split
+%       once at random (seed 231) into 2,338 training and 585 test, the split
+%       stored in the file.  age = Yr Sold - Year Built.
+%     cats.npz (6.9 MB): AFHQ (Choi, Uh, Yoo, Ha, StarGAN v2, CVPR 2020;
+%       CC BY-NC 4.0), from the Hugging Face mirror huggan/AFHQ.  512 x 512
+%       colour -> 64 x 64 grayscale (Lanczos).  1,500 training cats and 100
+%       test cats (a seeded permutation of the 5,653 cats), 100 dogs, 100
+%       wild.  Non-commercial course use with attribution is within the
+%       licence; the attribution is in data.py and on the last page here.
+%
+%  FILES.  starter/ is what students receive: project2.py (TRACK and the
+%  stubs), runproject2.py (the grading script), play.py, data.py, viz.py and
+%  the two data files.  NumPy + matplotlib only.  The reference solution is
+%  projects/project2/reference/project2.py, gitignored.  Every number quoted
+%  below was produced by it through runproject2.py on 2026-11-17 and checked
+%  again on 2026-11-28 (NumPy 2.5, with Accelerate and with OpenBLAS); both
+%  choices run in about 4 seconds.  eigencats_preview.png, beside
+%  this file, was made from the same run.
+%
+%  THINGS TO SET BEFORE HANDING THIS OUT:
+%     The rubric        -- the per-function weights, out of 100, are a
+%                          proposal.
+%     The time estimate in the opening paragraph is a guess.
+%
+%  Compile with tectonic or pdflatex.  Needs eigencats_preview.png beside
+%  this file.
+%==============================================================================
+
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{listings}
+
+%------------------------------------------------------------------ style ----
+\titleformat{\section}{\large\bfseries\sffamily\color{RoyalBlue}}
+                      {Choice \thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{16pt}{7pt}
+
+\theoremstyle{definition}
+\makeatletter
+\def\thm@space@setup{%
+  \thm@preskip=14pt plus 4pt minus 3pt
+  \thm@postskip=\thm@preskip}
+\makeatother
+\newtheorem{step}{Step}[section]
+
+\lstdefinestyle{term}{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{gray!10},
+  frame=single, rulecolor=\color{gray!45},
+  framesep=5pt, xleftmargin=8pt, xrightmargin=8pt,
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, aboveskip=8pt, belowskip=8pt
+}
+\lstdefinestyle{py}{
+  style=term, language=Python,
+  keywordstyle=\color{RoyalBlue}\bfseries,
+  commentstyle=\color{gray!80}\itshape,
+  stringstyle=\color{ForestGreen},
+  emph={np,numpy}, emphstyle=\color{BrickRed}
+}
+\lstset{style=py}
+
+% long \texttt names in narrow hint lines: let TeX stretch rather than overrun
+\setlength{\emergencystretch}{3em}
+
+\newcommand{\heads}[1]{\par\smallskip\noindent
+  {\small\sffamily\textcolor{BrickRed}{\textbf{Watch out.}}\ #1}\par\smallskip}
+\newcommand{\hint}[1]{\par\smallskip\noindent
+  {\small\sffamily\textcolor{RoyalBlue}{\textbf{Hint.}}\ #1}\par\smallskip}
+\newcommand{\checkpoint}[1]{\par\smallskip\noindent
+  {\small\sffamily\textcolor{ForestGreen}{\textbf{Checkpoint.}}\ #1}\par\smallskip}
+\newcommand{\watch}[1]{\par\smallskip\noindent
+  {\small\sffamily\textcolor{Plum}{\textbf{Watch it live.}}\ #1}\par\smallskip}
+
+\definecolor{softbg}{HTML}{F2F6FA}
+\newsavebox{\qcbox}
+\newenvironment{callout}[1]
+  {\par\medskip\needspace{5\baselineskip}%
+   \begin{lrbox}{\qcbox}%
+   \begin{minipage}{\dimexpr\textwidth-2\fboxsep-4pt}%
+   \setlength{\parskip}{0.4em}%
+   \textbf{\sffamily\color{RoyalBlue}#1}\par}
+  {\end{minipage}\end{lrbox}%
+   \begin{center}\colorbox{softbg}{\usebox{\qcbox}}\end{center}\medskip}
+
+% The two walkthroughs are long, so they are not boxed (a box cannot break
+% across pages); a rule above and below sets them off instead.
+\newenvironment{walkthrough}[1]
+  {\par\medskip\needspace{6\baselineskip}%
+   \noindent{\color{RoyalBlue}\rule{\textwidth}{0.8pt}}\par\nobreak\smallskip
+   \noindent{\large\bfseries\sffamily\color{RoyalBlue}#1}\par\nobreak\smallskip}
+  {\par\smallskip\noindent{\color{RoyalBlue}\rule{\textwidth}{0.8pt}}\par\medskip}
+\newcommand{\wt}[1]{\par\smallskip\noindent\textbf{\sffamily #1}\ \ }
+
+%--------------------------------------------------------------- notation ----
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\vc}[1]{\mathbf{#1}}
+\newcommand{\mt}[1]{\mathbf{#1}}
+\newcommand{\T}{^{\mathsf{T}}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\bmu}{\boldsymbol{\mu}}
+\newcommand{\yh}{\hat{\vc{y}}}
+\newcommand{\yb}{\bar{y}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\spanop}{span}
+
+%--------------------------------------------------------- fill this in ------
+\newcommand{\duedate}{Sunday, December 20, 2026, 11:59 PM}
+
+
+\title{\vspace{-1.2cm}\textbf{\sffamily MATH 231 -- Linear Algebra I}\\[4pt]
+       {\large\sffamily Project 2 \textbullet\ House Prices and Eigencats}\\[2pt]
+       {\normalsize\sffamily Kiely Hall 326 \textbullet\
+        Instructor: Kevin Bedoya}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.6cm}
+
+\noindent\textbf{Due:} \duedate.
+
+\medskip
+\noindent Two of the most useful things linear algebra does with data are
+built from what this course has covered since Midterm~1. One is
+\textbf{least squares}: the best answer to a system of equations that has no
+answer, which is how a line, or a plane, is fitted to data. The other is
+\textbf{eigenvectors}: the special directions of a matrix, which pick out the
+few directions that matter most in a cloud of data points. This project offers
+one of each, as two separate choices, and \textbf{you choose one}. You can
+predict what a \textbf{house} will sell for from its size, age and quality,
+using real sales, or you can find the \textbf{eigencats}: the handful of
+pictures from which almost any photograph of a cat's face can be rebuilt.
+
+\medskip
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l l l >{\raggedright\arraybackslash}p{4.4cm} l@{}}
+\toprule
+\textbf{Choice} & \textbf{Method} & \textbf{\texttt{TRACK}} & \textbf{Lectures}
+  & \textbf{You write} \\
+\midrule
+1 & least squares & \texttt{"houses"} & matrix unit \S46--\S49 (least
+  squares), \S51.4 & 8 functions \\
+2 & eigenvectors (PCA) & \texttt{"eigencats"} & vector unit \S12, \S21;
+  eigen unit, Parts 1--3 & 6 functions \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Each choice is about two hours of code, for someone who has done
+Project~1. You build the method yourself, one small
+function at a time, and every step tells you what its correct output is. Every
+formula you need is stated in this handout, and each choice has a
+\textbf{walkthrough} that explains, in plain words, what the quantities you
+compute mean. You do not need to have seen them before.
+
+\begin{callout}{Making your choice}
+\begin{itemize}[leftmargin=1.4em,itemsep=5pt,topsep=3pt]
+  \item Pick whichever choice interests you. The two are graded the same way
+        and are worth the same.
+  \item Choice~1 is the more step-by-step of the two: you build a
+        least-squares fit and a statistics table from scratch. Choice~2 has less code and more
+        experimenting: the heaviest piece of machinery is provided, and you
+        spend your time finding out what it does.
+  \item Read these opening pages, then go straight to your choice. Each choice
+        is self-contained: its story, its walkthrough and its steps.
+  \item Name your choice in \file{project2.py} by setting \texttt{TRACK} to
+        \texttt{"houses"} or \texttt{"eigencats"}. \file{runproject2.py} then
+        runs only your choice, and only that choice is graded.
+\end{itemize}
+\end{callout}
+
+\begin{callout}{What you receive}
+A folder \file{projects/project2/starter/} in the course repository. Copy the
+whole folder into your own repository. It holds seven files:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{8.2cm}@{}}
+\toprule
+\textbf{File} & \textbf{You\dots} & \textbf{What it is} \\
+\midrule
+\file{project2.py}    & \textbf{edit}  & \texttt{TRACK}, and the functions for
+  both choices, each with a docstring saying exactly what it takes and
+  returns. You set \texttt{TRACK} and write your choice's functions. The only
+  file you change. \\
+\file{runproject2.py} & run     & Runs your choice's steps in order, prints
+  labelled results, saves figures in \file{figures/}. This is what the grader
+  runs. \\
+\file{play.py}        & run     & Live pictures: a 3-D view of your fitted
+  plane (Choice 1), and a cat rebuilt before your eyes (Choice 2). For you,
+  not graded. \\
+\file{data.py}        & ---     & Loads the data, so that everyone has the
+  same numbers. \\
+\file{viz.py}         & ---     & The plotting and animation code. \\
+\file{houses.csv}     & ---     & The house sales, for Choice 1. \\
+\file{cats.npz}       & ---     & The animal pictures, for Choice 2. \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{callout}
+
+\begin{callout}{What to submit}
+Push the folder to your MATH 231 repository as \file{projects/project2/}, with
+two things in it besides the provided files:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=5pt,topsep=3pt]
+  \item your completed \file{project2.py}, with \texttt{TRACK} set, and your
+        name and your generative-AI disclosure filled in at the top (the
+        syllabus, \S9.2, asks for it: which tool, and what for, or ``none'');
+  \item the \file{figures/} folder that \file{runproject2.py} creates.
+\end{itemize}
+
+\textbf{Python and NumPy only} --- no scikit-learn, no SciPy, no pandas. In
+Choice~1, the one \texttt{np.linalg} routine that solves anything is
+\texttt{np.linalg.solve}: no \texttt{lstsq}, no \texttt{inv}
+(\texttt{np.linalg.norm} is fine). In Choice~2, \texttt{np.linalg.norm} is
+fine, and the one eigenvalue routine you need is provided, as
+\texttt{top\_eigenpairs}: do not call \texttt{np.linalg.eig}, \texttt{eigh} or
+\texttt{svd} yourself.
+\end{callout}
+
+\begin{callout}{How it is graded}
+Your choice is graded out of $100$, all of it on your code. The grader runs
+\file{runproject2.py} exactly as you submitted it and reads its output, step
+by step. \file{runproject2.py} labels
+every result for you (\texttt{Output of step 1.4 :}), so there is nothing to
+label in the code. The points per function are:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{12.2cm}@{}}
+\toprule
+\textbf{Choice} & \textbf{Functions and points} \\
+\midrule
+1 & \texttt{design\_matrix} 10, \ \texttt{normal\_equations} 12, \
+    \texttt{fit} 16, \ \texttt{predict} 10, \ \texttt{rmse} 8, \
+    \texttt{r\_squared} 12, \ \texttt{inverse} 16, \
+    \texttt{standard\_errors} 16 \\
+2 & \texttt{to\_vectors} 9, \ \texttt{center} 15, \ \texttt{eigencats} 28, \
+    \texttt{project} 18, \ \texttt{reconstruct} 15, \
+    \texttt{explained\_variance} 15 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{callout}
+
+\subsection*{Getting started}
+
+You need NumPy and matplotlib, as for Project~1 (Setup Guide 2 covers
+installing packages):
+\begin{lstlisting}[language={}]
+python -m pip install numpy matplotlib
+\end{lstlisting}
+
+\noindent Open \file{project2.py} and set \texttt{TRACK} near the top, for
+example
+\begin{lstlisting}
+TRACK = "eigencats"
+\end{lstlisting}
+\noindent Then, inside your copy of the folder, run \file{runproject2.py}
+straight away, before writing anything:
+\begin{lstlisting}[language={}]
+python runproject2.py
+\end{lstlisting}
+
+\noindent It names your choice, and every step in it prints \texttt{not
+implemented yet}. That is the starting line. (If \texttt{TRACK} is not set,
+\file{runproject2.py} runs both choices and reminds you to set it.) Work
+through your steps in order, and run \file{runproject2.py} after each function
+you write: the step you just finished will start printing results, and each
+\textbf{Checkpoint} below tells you what the correct result is. A function
+that crashes is reported as \texttt{ERROR} with the message, and the rest
+still runs.
+
+\heads{Three rules for \file{project2.py}. Do not rename a function or change
+its arguments --- \file{runproject2.py} calls them by name. Apart from the
+\texttt{TRACK} line, put nothing at the left margin that runs or prints:
+definitions only. And leave every other file unchanged; the grader uses the
+original copies.}
+
+\clearpage
+%==============================================================================
+\section{What is a house worth? Least squares on real sales}
+%==============================================================================
+\noindent\textbf{Track:} \texttt{TRACK = "houses"}. \ \textbf{You write:}
+\texttt{design\_matrix}, \texttt{normal\_equations},
+\texttt{fit}, \texttt{predict}, \texttt{rmse}, \texttt{r\_squared},
+\texttt{inverse}, \texttt{standard\_errors}.
+
+\medskip
+\noindent Between 2006 and 2010 the city assessor of Ames, Iowa recorded every
+house sold in the city: its price, and some eighty facts about the house. The
+statistician Dean De Cock cleaned the records up and published them, so that
+students could do exactly what you are about to do. You get $2{,}923$ of those
+sales, with eight facts each:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Column} & \textbf{What it is} \\
+\midrule
+\texttt{living\_area} & above-ground living area, in square feet \\
+\texttt{bedrooms}     & number of bedrooms above ground \\
+\texttt{quality}      & overall quality of materials and finish, from 1 (very
+                        poor) to 10 (excellent) \\
+\texttt{age}          & age of the house when it sold, in years \\
+\texttt{basement}     & basement area, in square feet \\
+\texttt{garage\_cars} & how many cars the garage holds \\
+\texttt{full\_baths}  & number of full bathrooms above ground \\
+\texttt{total\_rooms} & number of rooms above ground, not counting bathrooms \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The houses are split, once and at random, into $2{,}338$
+\textbf{training} houses, which you fit the model to, and $585$ \textbf{test}
+houses, which you keep back to check the model on houses it has never seen.
+
+\subsection*{The model}
+
+Pick some of the features, say $p$ of them. The model guesses the price of a
+house with features $x_1,\dots,x_p$ as
+\[
+  \text{price}\;\approx\;c_0+c_1x_1+c_2x_2+\dots+c_px_p ,
+\]
+and our job is to choose the coefficients $c_0,\dots,c_p$. Each training house
+gives one equation, with house $i$'s features $x_{i1},\dots,x_{ip}$ and its
+actual price $y_i$:
+\[
+  c_0+c_1x_{i1}+\dots+c_px_{ip}=y_i ,\qquad i=1,\dots,m .
+\]
+That is $m=2{,}338$ equations in $n=p+1$ unknowns, a system
+$\mt{A}\vc{c}=\vc{y}$ in which row $i$ of $\mt{A}$ is
+$[\,1,\ x_{i1},\ \dots,\ x_{ip}\,]$ and $\vc{c}=[\,c_0,\dots,c_p\,]\T$. No
+choice of $\vc{c}$ satisfies all $2{,}338$ equations --- two houses with the
+same features can sell for different prices --- so we ask for the next best
+thing: the $\vc{c}$ that makes the total squared error
+$\norm{\vc{y}-\mt{A}\vc{c}}^{2}$ as small as possible. This is the
+least-squares problem of matrix unit \S47, and fitting a line through points
+(matrix unit \S49.4) is the case $p=1$.
+
+\begin{callout}{The algorithm: least squares by the normal equations (matrix
+unit \S47.3, \S49)}
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=2em,itemsep=3pt,topsep=2pt]
+  \item \textbf{Build} $\mt{A}$: a column of ones, then one column per
+        feature. The column of ones is what lets the model have the
+        constant $c_0$.
+  \item \textbf{Form the normal equations}
+        \[
+          \mt{A}\T\mt{A}\,\vc{c}=\mt{A}\T\vc{y}.
+        \]
+        $\mt{A}\T\mt{A}$ is only $n\times n$, however many houses there
+        are. The best $\vc{c}$ solves this square system, because it makes the
+        residual $\vc{y}-\mt{A}\vc{c}$ perpendicular to every column of
+        $\mt{A}$ (\S47.2).
+  \item \textbf{Solve} the normal equations with
+        \texttt{np.linalg.solve(M, v)}, where $\mt{M}=\mt{A}\T\mt{A}$ and
+        $\vc{v}=\mt{A}\T\vc{y}$. It returns the solution $\vc{x}$ of a square
+        system $\mt{M}\vc{x}=\vc{v}$. Inside, it runs Gaussian
+        elimination with partial pivoting (matrix unit Part~8), so you do not
+        have to.
+\end{enumerate}
+When the columns of $\mt{A}$ are independent, as they are for us, the solution
+is unique (\S49.2).
+\end{callout}
+
+\begin{step}[\texttt{design\_matrix}]
+Write \texttt{design\_matrix(X)}: given the $m\times p$ array of features,
+return the $m\times(p+1)$ array $\mt{A}$ with a column of ones in front.
+\hint{\texttt{np.ones(len(X))} is a vector of ones, and
+\texttt{np.column\_stack([a, X])} puts the vector \texttt{a} in front of the
+columns of \texttt{X}.}
+\checkpoint{For the three points of matrix unit \S49.4, at $t=1,2,3$,
+\file{runproject2.py} prints the rows $[\,1,1\,]$, $[\,1,2\,]$, $[\,1,3\,]$. For
+the first three houses, with features \texttt{living\_area} and
+\texttt{bedrooms}, the first row is $[\,1,\ 884,\ 2\,]$.}
+\end{step}
+
+\begin{step}[\texttt{normal\_equations}]
+Write \texttt{normal\_equations(A, b)}, returning the pair
+$(\mt{A}\T\mt{A},\ \mt{A}\T\vc{b})$. In NumPy, \texttt{A.T} is the transpose
+and \texttt{@} multiplies matrices.
+\checkpoint{For the lecture's points, $(1,1)$, $(2,2)$, $(3,2)$:
+$\mt{A}\T\mt{A}=\begin{bmatrix}3&6\\6&14\end{bmatrix}$ and
+$\mt{A}\T\vc{b}=[\,5,\ 11\,]\T$, as in \S49.4.}
+\end{step}
+
+\begin{step}[\texttt{fit}]
+Write \texttt{fit(X, y)}: the pipeline of the box, in three lines, using your
+two functions so far and \texttt{np.linalg.solve}. It returns the coefficients
+$\vc{c}=[\,c_0,\dots,c_p\,]\T$.
+\checkpoint{The lecture's points give $[\,0.6667,\ 0.5\,]\T$, the line
+$y=\frac23+\frac12t$ of \S49.4, and \file{runproject2.py} checks that
+$\mt{A}\T\vc{r}=\vc{0}$ for its residual $\vc{r}$. Then it fits the price to the
+living area alone, on the training houses:
+$\text{price}\approx3{,}968.68+118.15\times\text{living\_area}$, and draws it
+in \file{figures/houses\_one\_feature.png}.}
+\end{step}
+
+\begin{step}[\texttt{predict}]
+Write \texttt{predict(X, coef)}, returning the predicted prices
+$\yh=\mt{A}\vc{c}$, one for each row of \texttt{X}.
+\checkpoint{The lecture's line predicts $[\,1.1667,\ 1.6667,\ 2.1667\,]\T$ at
+$t=1,2,3$. The one-feature model predicts $\$181{,}196$ for a house of
+$1{,}500$ square feet.}
+\end{step}
+
+\begin{walkthrough}{Reading a regression: a walkthrough}
+The next two steps compute the numbers that statisticians report with every
+fitted model. Here is what each one means. Read this before Step~1.5.
+Throughout, the model has been fitted
+to $m$ houses with $n=p+1$ coefficients; $\vc{y}$ is the vector of actual
+prices, $\yh=\mt{A}\vc{c}$ the vector of predictions, and $\yb$ the average
+price.
+
+\wt{1. A coefficient.} $c_j$ is how much the predicted price goes up when
+feature $j$ goes up by one unit \emph{and every other feature in the model
+stays the same}. Its units are dollars per unit of the feature: dollars per
+square foot, dollars per bedroom, dollars per year of age. A negative
+coefficient means the predicted price goes down. The intercept $c_0$ is the
+prediction when every feature is $0$, which often describes no real house (a
+house of $0$ square feet); it is there to put the fitted line or plane at the
+right height, and is rarely worth interpreting.
+
+The phrase ``every other feature stays the same'' matters more than it looks.
+A coefficient answers a question about \emph{this} set of features. Add or
+remove a feature and you have changed the question, so the answer can change
+--- even its sign. Step~1.8 shows this happening.
+
+\wt{2. The residuals.} $\vc{r}=\vc{y}-\yh$, one entry per house: what the model
+missed by. A positive residual means the house sold for more than the model
+predicted.
+
+\wt{3. RMSE, the typical miss.} The root-mean-square error
+\[
+  \text{RMSE}=\sqrt{\tfrac1m\textstyle\sum_i r_i^{2}}=\frac{\norm{\vc{r}}}{\sqrt m}
+\]
+is in dollars, and it is the size of a typical miss. An RMSE of $\$30{,}000$
+means the model's predictions are typically off by something like
+$\$30{,}000$, sometimes more, sometimes less.
+
+\wt{4. $R^{2}$, the fraction explained.} The laziest possible model ignores
+the features and predicts the average price $\yb$ for every house. Its squared
+error is $\norm{\vc{y}-\yb\one}^{2}$, where $\one$ is the vector of all ones;
+call it the total variation of the prices. $R^{2}$ compares our model with the
+lazy one:
+\[
+  R^{2}=1-\frac{\norm{\vc{y}-\yh}^{2}}{\norm{\vc{y}-\yb\one}^{2}} .
+\]
+$R^{2}=0$ means no better than guessing the average; $R^{2}=1$ means every
+price predicted exactly. $R^{2}=0.8$ is often read as ``the model explains
+$80\%$ of the variation in prices''.
+
+There is a picture behind this. The column of ones is a column of $\mt{A}$, so
+$\yb\one$ and $\yh$ both lie in the column space, and the residual is
+perpendicular to the column space. So the three vectors
+$\vc{y}-\yb\one$, \ $\yh-\yb\one$ and $\vc{r}$ form a right triangle, and
+Pythagoras (vector unit \S23) gives
+\[
+  \norm{\vc{y}-\yb\one}^{2}=\norm{\yh-\yb\one}^{2}+\norm{\vc{r}}^{2},
+  \qquad\text{so}\qquad
+  R^{2}=\frac{\norm{\yh-\yb\one}^{2}}{\norm{\vc{y}-\yb\one}^{2}}=\cos^{2}\theta,
+\]
+where $\theta$ is the angle between $\vc{y}-\yb\one$ and $\yh-\yb\one$. A good
+model is one whose predictions point almost the same way as the data.
+
+\wt{5. Standard errors.} Our $2{,}338$ houses are one sample. A different
+$2{,}338$ houses from the same town would have given somewhat different
+coefficients. The \textbf{standard error} $\text{se}_j$ estimates how much
+$c_j$ would typically change from one sample to another: it is the ``give or
+take'' on $c_j$. It is computed in two parts:
+\[
+  s^{2}=\frac{\norm{\vc{r}}^{2}}{m-n},
+  \qquad
+  \text{se}_j=\sqrt{s^{2}\,\bigl[(\mt{A}\T\mt{A})^{-1}\bigr]_{jj}} .
+\]
+$s^{2}$ estimates how spread out the misses are. It divides by $m-n$ rather
+than $m$ because the residual is squeezed into a smaller space: it lies in
+the null space of $\mt{A}\T$ (matrix unit \S47.4), which has dimension
+$m-n$ by rank--nullity. The factor
+$(\mt{A}\T\mt{A})^{-1}$ carries that spread through to the coefficients,
+since $\vc{c}=(\mt{A}\T\mt{A})^{-1}\mt{A}\T\vc{y}$ (matrix unit \S53.4). That
+last step is a fact from statistics, which we state rather than prove.
+
+\wt{6. The $t$-value.} $t_j=c_j/\text{se}_j$ counts how many standard errors
+$c_j$ is away from zero. The usual rule of thumb: if $|t_j|>2$, the data
+clearly show that feature $j$ matters, given the other features in the model.
+If $|t_j|<2$, the data cannot tell its coefficient apart from zero. That is
+not proof that the feature does not matter. It means this data, with these
+other features, cannot pin it down.
+
+\wt{7. Training and test.} The coefficients were chosen to make the error
+small on the training houses, so the training error flatters the model. The
+test houses played no part in the fit. If the model does about as well on
+them, it has learned something general about Ames houses. If it does much
+worse, it has partly memorized the training houses' quirks, which is called
+\textbf{overfitting}.
+
+\wt{The fine print.} Points 5 and 6 rely on assumptions: that the misses are
+independent of each other, that they are about equally spread out for cheap
+and expensive houses, and that price really is close to a linear combination
+of the features. The residual plot in Step~1.7 is how you check the last two
+by eye. A residual plot with a pattern in it is the model telling you what it
+is missing.
+\end{walkthrough}
+
+\begin{step}[\texttt{rmse} and \texttt{r\_squared}]
+Write \texttt{rmse(y, y\_hat)} and \texttt{r\_squared(y, y\_hat)}, from points
+3 and 4 of the walkthrough. Here $m$ is the number of houses being scored,
+\texttt{len(y)}: $2{,}338$ on the training houses, $585$ on the test houses.
+\heads{For $R^{2}$, use the first formula of point~4,
+$1-\norm{\vc{y}-\yh}^{2}/\norm{\vc{y}-\yb\one}^{2}$. The $\cos^{2}\theta$ form
+rests on the right triangle, which holds only on the houses the model was
+fitted to; on the test houses it gives a different, wrong number.}
+\checkpoint{The lecture's line has RMSE $0.2357$ and $R^{2}=0.75$. The
+one-feature house model has RMSE $\$54{,}785$ and $R^{2}=0.5161$ on the
+training houses, and RMSE $\$53{,}641$ and $R^{2}=0.5222$ on the test houses.
+Living area alone explains about half the variation in price.}
+\end{step}
+
+\begin{step}[\texttt{inverse} and \texttt{standard\_errors}]
+Write \texttt{inverse(M)} by the method of matrix unit \S51.4: column $j$ of
+$\mt{M}^{-1}$ is the solution $\vc{z}$ of $\mt{M}\vc{z}=\vc{e}_j$, so call
+\texttt{np.linalg.solve} once for each column of the identity and put the
+solutions side by side. Then write \texttt{standard\_errors(X, y, coef)} from
+point 5 of the walkthrough.
+\hint{\texttt{np.eye(n)} is the $n\times n$ identity; \texttt{np.diag(B)}
+returns the diagonal entries of \texttt{B}.}
+\heads{In $s^{2}=\norm{\vc{r}}^{2}/(m-n)$, $n$ counts \emph{all} the
+coefficients, the intercept included: it is the number of columns of
+$\mt{A}$, not of \texttt{X}.}
+\checkpoint{The inverse of $\begin{bmatrix}3&6\\6&14\end{bmatrix}$ is
+$\begin{bmatrix}2.3333&-1\\-1&0.5\end{bmatrix}$. For the one-feature model,
+the living-area coefficient $118.15$ has standard error $2.37$ and
+$t=49.91$; the intercept $3{,}968.68$ has standard error $3{,}696.71$ and
+$t=1.07$.}
+\end{step}
+
+\begin{step}[The full model --- nothing to write]
+\file{runproject2.py} now fits the model with seven features,
+\texttt{living\_area}, \texttt{quality}, \texttt{age}, \texttt{basement},
+\texttt{garage\_cars}, \texttt{bedrooms} and \texttt{full\_baths}, and prints
+the regression table, the RMSE and $R^{2}$ on the training and test houses,
+and the three squared lengths in the Pythagoras identity of walkthrough
+point~4, in billions of dollars squared. It
+saves two pictures of the test houses: predicted price against actual price,
+\file{houses\_predicted\_vs\_actual.png}, and the residuals,
+\file{houses\_residuals.png}.
+\checkpoint{$R^{2}$ is $0.8336$ on the training houses and $0.8335$ on the test
+houses, and the RMSE is about $\$32{,}000$ on both.}
+\watch{\texttt{python play.py plane} fits the price to two features, living
+area and quality, and shows the houses as dots in 3-D with the least-squares
+plane through them. Drag to turn it.}
+\end{step}
+
+\begin{step}[The bedroom puzzle --- nothing to write]
+\file{runproject2.py} fits three small models: price on \texttt{bedrooms}
+alone; on \texttt{living\_area} and \texttt{bedrooms}; and on those two and
+\texttt{total\_rooms}. Look at what happens to the bedroom coefficient, and to
+the $t$-value of \texttt{total\_rooms}.
+\end{step}
+
+\clearpage
+%==============================================================================
+\section{Eigencats}
+%==============================================================================
+\noindent\textbf{Track:} \texttt{TRACK = "eigencats"}. \ \textbf{You write:}
+\texttt{to\_vectors}, \texttt{center}, \texttt{eigencats}, \texttt{project},
+\texttt{reconstruct}, \texttt{explained\_variance}.
+
+\medskip
+\noindent In 1987 two physicists, Lawrence Sirovich and Michael Kirby, noticed
+that photographs of faces could be stored far more compactly than pixel by
+pixel. Every face was close to an average face plus a combination of a few
+dozen special ``ghost'' faces. In 1991 Matthew Turk and Alex Pentland used
+the same idea to recognize faces, and called the ghost faces
+\textbf{eigenfaces}, because they are eigenvectors. You will find them for
+cats.
+
+You get $1{,}500$ photographs of cats' faces, each $64\times64$ pixels in
+grayscale, taken from a collection made for research on computer vision.
+They are lined up the same way: eyes about a third of the way down, nose in
+the middle. You will also get $100$ more cats, kept back for testing, and $100$
+dogs and $100$ wild animals (big cats, foxes and wolves), photographed the same
+way.
+
+\begin{center}
+\includegraphics[width=\textwidth]{eigencats_preview.png}
+\end{center}
+
+\noindent\emph{Top: some of the $1{,}500$ cats, and their average. Bottom: a
+cat that is \textbf{not} one of the $1{,}500$, rebuilt from the average and the
+first $1$, $5$, $25$, $100$ and $400$ eigencats, and the cat itself. Steps~2.2
+and~2.5 make both rows from your code, in \file{figures/cats\_mean.png} and
+\file{figures/cats\_rebuild.png}.}
+
+\begin{walkthrough}{What the eigencats are: a walkthrough}
+\wt{1. A picture is a vector.} A grayscale picture is a $64\times64$ grid of
+brightness values, from $0$ (black) to $1$ (white). Read the grid row by row
+and it becomes a list of $64\times64=4{,}096$ numbers: a vector in
+$\R^{4096}$. So the $1{,}500$ cats are $1{,}500$ points in $\R^{4096}$. Stack
+them as the rows of a $1{,}500\times4{,}096$ matrix $\mt{X}$. Every idea of the
+vector unit --- length, distance, dot product, projection --- applies to
+them, even though nobody can draw $\R^{4096}$.
+
+\wt{2. The mean cat.} The average of the $1{,}500$ rows, $\bmu$, is itself a
+picture: the \textbf{mean cat}, a blurry face with every cat's features
+averaged together. Subtracting it from every row gives the \textbf{centred}
+matrix $\mt{X}_c$, whose rows $\vc{x}_i-\bmu$ say how each cat differs from
+the average.
+
+\wt{3. The covariance matrix.} The $4{,}096\times4{,}096$ matrix
+\[
+  \mt{C}=\tfrac1N\,\mt{X}_c\T\mt{X}_c \qquad (N=1{,}500)
+\]
+records how the pixels vary together. Entry $(j,l)$ is the average, over all
+cats, of (pixel $j$ minus its mean) times (pixel $l$ minus its mean). It is
+positive when the two pixels tend to be bright together and dark together,
+negative when one tends to be bright when the other is dark, and near zero
+when they have nothing to do with each other. Its diagonal entries are the
+variances of the single pixels. And $\mt{C}$ is \textbf{symmetric}:
+$\mt{C}\T=\mt{C}$.
+
+\wt{4. Directions of variation.} Pick any unit vector $\vc{u}\in\R^{4096}$ ---
+a direction in picture space. Each cat has a coordinate along it,
+$\vc{u}\cdot(\vc{x}_i-\bmu)$, and these $1{,}500$ coordinates have a variance,
+which works out to $\vc{u}\T\mt{C}\vc{u}$. Some directions show a lot of
+variation among cats (dark cats against light cats, say) and others very
+little. The direction with the most variation is the eigenvector of $\mt{C}$
+with the largest eigenvalue, and the variance along it \emph{is} that
+eigenvalue, $\lambda_1$. The direction with the most variation among those
+perpendicular to the first is the second eigenvector, with variance
+$\lambda_2$; and so on. These eigenvectors, each a vector in $\R^{4096}$ and so
+itself a picture, are the \textbf{eigencats} $\vc{e}_1,\vc{e}_2,\dots$, in
+order of how much of the variation among cats they carry. (Why the
+eigenvectors? That is a theorem we state rather than prove here; Step~2.4
+lets you check it numerically.)
+
+\wt{5. An orthonormal basis.} Because $\mt{C}$ is symmetric, its eigenvectors
+can be chosen \textbf{orthonormal}: unit vectors, mutually perpendicular. This
+is the spectral theorem (eigen unit, Part~2). So the eigencats are a basis of
+$\R^{4096}$ of the best possible kind (vector unit \S21.6), and coordinates in
+it are just dot products, as for projections onto unit vectors (vector unit
+\S12):
+\[
+  c_i=\vc{e}_i\cdot(\vc{x}-\bmu),
+  \qquad
+  \vc{x}=\bmu+c_1\vc{e}_1+c_2\vc{e}_2+\cdots .
+\]
+
+\wt{6. Keeping only $k$.} Stop the sum after $k$ terms and you get
+\[
+  \hat{\vc{x}}=\bmu+c_1\vc{e}_1+\dots+c_k\vc{e}_k ,
+\]
+the point of ``cat-space'', $\bmu+\spanop\{\vc{e}_1,\dots,\vc{e}_k\}$, closest
+to $\vc{x}$: it is a projection. Since the first eigencats carry the most
+variation, a small $k$ already gives a recognizable cat. Instead of $4{,}096$
+pixel values, a cat is described by $k$ numbers.
+
+\wt{7. How much is kept.} The total variance of the cats, the sum of the
+variances of all $4{,}096$ pixels, is the sum of the diagonal of $\mt{C}$, its
+trace. The trace of a matrix equals the sum of its eigenvalues (eigen unit,
+Part~1). So the first $k$ eigencats carry the fraction
+\[
+  \frac{\lambda_1+\dots+\lambda_k}{\tr\mt{C}}
+\]
+of the variation among cats. This is the \textbf{explained variance}. The
+whole method --- centre, find the top eigenvectors of the covariance,
+project --- is called \textbf{principal component analysis}, or PCA, and it is
+one of the most used tools in all of data science.
+\end{walkthrough}
+
+\begin{callout}{What the computer does for you: \texttt{top\_eigenpairs}}
+The one function you are given is \texttt{top\_eigenpairs(M, k)}: for a
+symmetric matrix $\mt{M}$, the $k$ largest eigenvalues and orthonormal
+eigenvectors that go with them. In lecture you find eigenvalues as the roots
+of the characteristic polynomial $\det(\lambda\mt{I}-\mt{M})$. For a
+$1{,}500\times1{,}500$ matrix that polynomial has degree $1{,}500$, and from
+degree $5$ on there is no formula for the roots (the Abel--Ruffini theorem).
+So computers find eigenvalues by \emph{iteration} instead. NumPy's routine
+first applies a sequence of Householder reflections (matrix unit \S28.6) to
+squeeze the matrix into a much simpler one with the same eigenvalues, then
+repeats a cheap step that drives the remaining off-diagonal entries towards
+zero. It costs a few times $n^{3}$ operations for an $n\times n$ matrix:
+about a third of a second for $n=1{,}500$.
+\end{callout}
+
+\begin{step}[\texttt{to\_vectors}]
+Write \texttt{to\_vectors(images)}: turn an array of $N$ pictures, of shape
+$(N,64,64)$, into the $N\times4{,}096$ matrix whose row $i$ is picture $i$,
+read row by row.
+\hint{\texttt{images.reshape(len(images), -1)} keeps the first axis and
+flattens the rest; the \texttt{-1} means ``whatever size is needed''. NumPy reads the grid
+row by row, which is what we want.}
+\checkpoint{\file{runproject2.py} first uses three $2\times2$ toy pictures;
+the first, $\begin{bmatrix}1&2\\3&4\end{bmatrix}$, becomes the row
+$[\,1,2,3,4\,]$. The training cats become a matrix of shape
+$(1500,\ 4096)$.}
+\end{step}
+
+\begin{step}[\texttt{center}]
+Write \texttt{center(X)}, returning the pair $(\mt{X}_c,\ \bmu)$ of
+walkthrough point~2.
+\hint{\texttt{X.mean(axis=0)} averages down each column, giving one mean per
+pixel. \texttt{X - mu} then subtracts \texttt{mu} from every row at once.}
+\checkpoint{The toy pictures have mean $[\,2,3,2,2\,]$. For the cats, every
+column of $\mt{X}_c$ should add up to about $0$ (\file{runproject2.py} prints
+the largest column sum, around $10^{-12}$), and
+\file{figures/cats\_mean.png} shows the mean cat beside seven of the cats.}
+\end{step}
+
+\begin{step}[\texttt{eigencats}]
+The eigencats are eigenvectors of the $4{,}096\times4{,}096$ matrix $\mt{C}$.
+That matrix has almost $17$ million entries, and finding its eigenvectors is
+slow. Turk and Pentland's trick avoids it. Use instead the
+$N\times N=1{,}500\times1{,}500$ matrix
+\[
+  \mt{G}=\tfrac1N\,\mt{X}_c\mt{X}_c\T .
+\]
+If $\vc{v}$ is an eigenvector of $\mt{G}$, with eigenvalue $\lambda\neq0$, then
+$\mt{X}_c\T\vc{v}$ is an eigenvector of $\mt{C}$ with the \emph{same}
+eigenvalue, because
+\[
+  \mt{C}\,(\mt{X}_c\T\vc{v})
+  =\tfrac1N\,\mt{X}_c\T\mt{X}_c\mt{X}_c\T\vc{v}
+  =\mt{X}_c\T(\mt{G}\vc{v})
+  =\lambda\,(\mt{X}_c\T\vc{v}),
+\]
+and $\mt{X}_c\T\vc{v}\neq\vc{0}$, since otherwise $\mt{G}\vc{v}$ would be
+$\vc{0}$. So write
+\texttt{eigencats(Xc, k)} as the docstring lays out: build $\mt{G}$, call
+\texttt{top\_eigenpairs(G, k)}, multiply by $\mt{X}_c\T$, and divide each
+column by its length so that it is a unit vector. Return the
+$4{,}096\times k$ matrix $\mt{E}$ whose columns are the eigencats, and the
+$k$ eigenvalues.
+\hint{\texttt{np.linalg.norm(E, axis=0)} gives the length of every column at
+once, and \texttt{E / lengths} divides each column by its own length.}
+\checkpoint{The first six eigenvalues are $43.97$, $36.66$, $21.17$, $15.95$,
+$8.84$, $5.82$. \file{runproject2.py} checks that the eigencats are
+orthonormal (the largest entry of $\mt{E}\T\mt{E}-\mt{I}$ is about
+$10^{-13}$), and that $\mt{C}\vc{e}_i=\lambda_i\vc{e}_i$ for the first three,
+without ever building $\mt{C}$. The mean cat and the first fifteen eigencats
+are in \file{figures/cats\_eigencats.png}. An eigencat has negative entries,
+so it is drawn with $0$ as mid-gray.}
+\end{step}
+
+\begin{step}[\texttt{project}]
+Write \texttt{project(X, mu, E)}: the coordinates $c_i=\vc{e}_i\cdot(\vc{x}-\bmu)$
+of walkthrough point~5, for every row of \texttt{X} and every eigencat at once.
+It is one line: $(\mt{X}-\bmu)\,\mt{E}$. The same line works for a single
+picture.
+\checkpoint{The mean cat's coordinates are all $0$. Test cat~0's first three
+coordinates are $4.13$, $-10.42$ and $0.60$. (If $\vc{e}$ is an eigencat, so
+is $-\vc{e}$, which would flip the sign of a coordinate; \texttt{top\_eigenpairs}
+picks the signs, so everyone gets these.) Over the $1{,}500$ training cats,
+each coordinate has mean $0$, and \file{runproject2.py} prints the
+\emph{variance} of each of the first four next to the first four eigenvalues:
+they agree to every digit. That is walkthrough point~4, checked.}
+\end{step}
+
+\begin{step}[\texttt{reconstruct}]
+Write \texttt{reconstruct(C, mu, E)}: rebuild pictures from their coordinates,
+$\hat{\vc{x}}=\bmu+c_1\vc{e}_1+\dots+c_k\vc{e}_k$, which for all rows at once is
+$\bmu+\mt{C}\mt{E}\T$.
+\checkpoint{Test cat~0 rebuilt from $k=1$, $5$, $25$, $100$ and $400$
+eigencats is at distance $18.92$, $12.83$, $8.56$, $5.94$ and $4.09$ from the
+real picture: \file{figures/cats\_rebuild.png}. \file{runproject2.py} also
+plots the average relative error against $k$, for training cats and test
+cats, in \file{figures/cats\_error\_curve.png}. Finally it rebuilds a training cat and
+a test cat from all $1{,}499$ eigencats there are: the training cat comes back
+exactly (distance about $10^{-12}$), and the test cat does not (distance
+$2.5$).}
+\watch{\texttt{python play.py build} rebuilds test cat~0 one eigencat at a
+time, showing each eigencat as it is added.}
+\end{step}
+
+\begin{step}[\texttt{explained\_variance}]
+Write \texttt{explained\_variance(lam, Xc)}, returning the fractions of
+walkthrough point~7 for $k=1,2,\dots$. The total, $\tr\mt{C}$, is the sum of
+the squares of all the entries of $\mt{X}_c$, divided by $N$.
+\hint{\texttt{np.cumsum(lam)} is the array of running totals
+$\lambda_1$, $\lambda_1+\lambda_2$, \dots}
+\checkpoint{The first eigencat alone carries $18.8\%$ of the variance, the
+first four $50.4\%$, and the first $40$ carry $80.3\%$. Reaching $90\%$ takes
+$129$ eigencats. The curve is in
+\file{figures/cats\_explained\_variance.png}.}
+\end{step}
+
+\begin{step}[Walking along the eigencats --- nothing to write]
+What does an eigencat \emph{do} to a cat? \file{runproject2.py} starts at the
+mean cat and walks along each of the first four eigencats, drawing
+$\bmu+s\sqrt{\lambda_i}\,\vc{e}_i$ for $s=-3,-2,\dots,3$ in
+\file{figures/cats\_walks.png}. (The factor $\sqrt{\lambda_i}$ is the typical size of
+a cat's coordinate along $\vc{e}_i$, so $s$ counts typical sizes.)
+\watch{\texttt{python play.py walk} does the walks as an animation.}
+\end{step}
+
+\begin{step}[Is it a cat? --- nothing to write]
+The distance from a picture to its rebuilt version, $\norm{\vc{x}-\hat{\vc{x}}}$,
+is its distance from cat-space. Is a picture of a cat closer to cat-space than
+a picture of something else? With $k=50$, \file{runproject2.py} measures the
+distance for the $100$ test cats, the $100$ dogs, the $100$ wild animals, and
+$100$ \textbf{scrambled cats}: the test cats with their pixels shuffled into
+random places, so that each has exactly the brightness values of a real cat
+but no face. It sets a cut-off that $90\%$ of the test cats pass, reports how
+many of each group are farther away than that, and draws the four histograms
+in \file{figures/cats\_detector.png}. \file{figures/cats\_not\_cats.png} shows
+what cat-space makes of a few dogs, wild animals and scrambled cats.
+\checkpoint{The cut-off is $8.14$. Farther than it are $10\%$ of the test cats
+(by design), $38\%$ of the dogs, $43\%$ of the wild animals and $99\%$ of the
+scrambled cats. Cat-space knows a face from a jumble of pixels, but it is a
+weak judge of \emph{which} animal's face it is.}
+\end{step}
+
+\begin{step}[New cats --- nothing to write]
+Choose the coordinates yourself, at random, with the typical sizes
+$\sqrt{\lambda_i}$, and rebuild: you get pictures of cats that never existed.
+\file{runproject2.py} makes sixteen, in \file{figures/cats\_random.png}.
+\end{step}
+
+\begin{step}[The eigencats from the SVD --- nothing to write]
+\file{runproject2.py} finds
+the eigencats a second way, from the singular value decomposition
+$\mt{X}_c=\mt{U}\Sigma\mt{V}\T$ (eigen unit, Part~3), and compares: the
+squared singular values divided by $N$ are your eigenvalues, and the columns
+of $\mt{V}$ are your eigencats (every $|\cos|$ is $1$).
+\end{step}
+
+\medskip
+\noindent\rule{\textwidth}{0.4pt}
+
+\smallskip
+\noindent{\small\textbf{Data.} The house sales are from Dean De Cock, ``Ames,
+Iowa: Alternative to the Boston Housing Data as an End of Semester Regression
+Project'', \emph{Journal of Statistics Education} 19(3), 2011. The animal
+pictures are from the AFHQ data set of Y.~Choi, Y.~Uh, J.~Yoo and J.-W.~Ha,
+``StarGAN v2: Diverse Image Synthesis for Multiple Domains'', CVPR 2020,
+shared under the Creative Commons BY-NC 4.0 licence; they have been shrunk to
+$64\times64$ and made grayscale.}
+
+\smallskip
+\noindent{\small Questions about the project belong in the class Discord,
+where everyone can see the answer. Questions about your own code are better
+brought to office hours, Thursdays 3:00--4:00 PM in Kiely Hall 508. Please
+email ahead.}
+
+\end{document}

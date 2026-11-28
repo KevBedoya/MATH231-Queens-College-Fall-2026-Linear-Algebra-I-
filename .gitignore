@@ -25,3 +25,7 @@ exams/midterm1/MATH231_midterm_1_solutions.*
 # Course logistics with student information (attendance sheets, rosters).
 # Never committed.
 logistics/
+
+# Reference solutions to the projects. Never committed: they would hand
+# students the answers.
+projects/*/reference/
