@@ -1,0 +1,1205 @@
+%==============================================================================
+%  MATH 231 -- Linear Algebra I (Queens College, Fall 2026)
+%  EIGEN UNIT, PART 1 -- Eigenvalues and Eigenvectors
+%
+%  The eigen unit is three lectures (instructor, 2026-11-17), one file each in
+%  lectures/eigen-unit/: (1) eigenvalues and eigenvectors, (2) diagonalization,
+%  (3) the SVD.  Section numbering RESTARTS at 1 in this unit; references to
+%  the matrix unit always say "matrix unit Sec. n".
+%
+%  STATUS: complete.  Sections 1-8
+%  written 2026-11-19 from the instructor's dictation in three messages
+%  (Sec. 1-2; Sec. 3-4; Sec. 5-8, which the instructor said ends the
+%  lecture).  Every item of the 2026-11-05 outline is covered: the 2x2
+%  example with lambda > 1 is Example 5.1 ([4 1; 2 3], lambda = 5, 2).
+%
+%  AUDIENCE: distributed to students.  No instructor-facing apparatus.
+%
+%  WHAT THE INSTRUCTOR SPECIFIED, AND WHERE IT IS.
+%   - The unit circle u(theta) = [cos theta, sin theta]^T, theta in [0, 2pi),
+%     pushed through A = [2 0; 0 3] to v(theta) = A u(theta), an ellipse with
+%     semi-axes 3 and 2: Sec. 1.1-1.2 and the figure.
+%   - A(+-e1) = 2(+-e1), A(+-e2) = 3(+-e2), and no other point of the circle
+%     is merely scaled: Sec. 1.3 (Proposition 1.1 proves the "no other").
+%   - Ax = lambda x as the action of A on x being a scalar multiplication;
+%     eigenvector/eigenvalue defined; "eigen" = German "own"/"characteristic":
+%     Sec. 2.1-2.2.
+%   - Existence of eigenvalues taken as given, not proved: Sec. 3 opening.
+%   - 0 = lambda x - Ax = (lambda I_n - A)x, x != 0, so lambda I_n - A is not
+%     full rank, so det(lambda I_n - A) = 0: Sec. 3.1, Theorem 3.1.
+%   - Upper triangular A: det(lambda I_n - A) = prod (lambda - a_kk), so the
+%     eigenvalues are the diagonal entries: Sec. 3.2, Theorem 3.2.
+%   - chi_A(lambda) = det(lambda I_n - A), the characteristic polynomial;
+%     its roots are the eigenvalues: Sec. 3.3, Theorem 3.3.
+%   - A = [a b; c d]: form chi_A and apply the quadratic formula: Sec. 4.1-4.2.
+%   - Finding eigenvectors: Sec. 5.1 (recipe, Example 5.1).
+%   - A 2x2 example of one eigenvalue with two independent eigenvectors:
+%     Example 5.2 (3 I_2).
+%   - Ax = lambda x, Ay = lambda y => A(alpha x + beta y) = lambda(...):
+%     Sec. 5.3.
+%   - Eigenspace E_lambda[A]; algebraic / geometric multiplicity; why the
+%     names: Sec. 6.1-6.2.
+%   - am >= gm, with the dictated 2x2 contradiction argument: Theorem 6.1.
+%   - "Simple" eigenvalue: Definition 6.3.
+%   - Spectrum sigma(A), spectral radius rho(A); det = product,
+%     tr = sum (not proved in general): Sec. 7, Theorem 7.1.
+%   - Abel-Ruffini, Galois theory out of scope, iterative methods, the power
+%     method "if time permits", applications incl. the instructor's research
+%     (ML, biophysics, NLP/clustering): Sec. 8.
+%
+%  TWEAKS TO THE DICTATION (instructor said "tweak if necessary").
+%   T1. The dictation had A e1 = 3 e1 and A(+-e2) = 2(+-e2); for
+%       A = [2 0; 0 3] it is A e1 = 2 e1 and A e2 = 3 e2.  The semi-major
+%       axis 3 is vertical.
+%   T2. "Only when x = +-e1 or +-e2" is scoped to points of the unit circle;
+%       Sec. 2.3(b) says every nonzero multiple of an eigenvector is one.
+%   T3. "For any A in R^{n x n} there exist x != 0 and lambda with
+%       Ax = lambda x" is false over the reals: the 90-degree rotation has no
+%       real eigenvector (Sec. 2.3(c), proved).  The true statement (every
+%       square matrix has an eigenvalue once complex numbers are allowed) is
+%       stated only, with a pointer to the characteristic polynomial.
+%   T4. Sec. 2.3(a) explains why x != 0 is required and notes that
+%       lambda = 0 is allowed (nonzero null-space vectors).
+%   T5. "Principal direction(s)" is deliberately NOT used anywhere: the
+%       instructor reserved it for the symmetric-matrix / SVD lecture
+%       (2026-11-19), where ellipse axes and eigenvectors part ways for
+%       non-symmetric matrices.
+%   T6. The dictation's "x in R^n, and b in R^n" has no b in it here (the
+%       eigenvalue problem has no right-hand side).  "Always exist" is read
+%       as "exist in C", consistent with Sec. 2.3(c).
+%   T7. "Roots a_11, ..., a_kk" -> a_11, ..., a_nn.  Theorem 3.2 covers
+%       lower triangular too.
+%   T8. The dictation proved "eigenvalue => det = 0".  Theorem 3.1 adds the
+%       converse (det = 0 => eigenvalue, via D10), which "the roots ARE the
+%       eigenvalues" needs.  A remark says the matrix-unit facts are used
+%       over C for complex lambda.
+%   T9. deg chi_A = n with leading term lambda^n stated without proof in
+%       general (proved for triangular).  Sec. 3.3 adds: at most n distinct
+%       eigenvalues; FTA => a complex eigenvalue exists (closes 2.3(c));
+%       the det(A - lambda I) convention differs by (-1)^n.
+%   T10. ADDED, cut freely: discriminant cases (Sec. 4.2), Corollary 4.1
+%       (sum = trace, product = det), the checks table and the "eigenvalues
+%       are not the diagonal entries in general" box (Sec. 4.3).  The
+%       symmetric case ((a-d)^2 + 4b^2 >= 0, real eigenvalues) is NOT
+%       mentioned, saved for the symmetric-matrix lecture.
+%   T11. For 2x2, one eigenvalue with two independent eigenvectors forces
+%       A = lambda I (Proposition 5.1, proved), so the requested example is
+%       3 I_2.  diag(3,3,5) added to show it is not forced for n >= 3.
+%   T12. "Any vector in span{x,y} is an eigenvector" -> every NONZERO
+%       vector.  E_lambda[A] is defined as null[lambda I - A] and shown equal
+%       to the dictated "all linear combinations of the eigenvectors".
+%   T13. gm = "the number of independent eigenvectors" -> the LARGEST
+%       number; also gm = n - rank(mu I - A) via rank-nullity.
+%   T14. am >= gm: stated in general without proof; 1 <= gm added; the
+%       dictated 2x2 argument made precise (nu = tr - mu is real; two
+%       independent vectors span R^2).  mu names a particular eigenvalue in
+%       Sec. 6.2-6.3 so it does not clash with the variable of chi_A.
+%   T15. "Simple" defined as am = 1; Theorem 6.1 then gives gm = 1, which
+%       is the dictated "am = gm = 1".
+%   T16. det = product, tr = sum need the eigenvalues listed WITH algebraic
+%       multiplicity, complex included (3 I_2 shows why).  The n = 2 and
+%       triangular cases are noted as already proved.
+%   T17. Abel-Ruffini stated precisely: no GENERAL formula IN RADICALS
+%       (particular quintics are solvable; the roots exist by FTA).  The
+%       companion matrix is added to connect polynomials to 5x5 matrices;
+%       without it the theorem says nothing about eigenvalues.
+%   T18. ADDED, cut freely: the full worked Example 5.1; the "different
+%       eigenvalues don't add" box (Sec. 5.3); the shear and the 3x3 matrix
+%       as gm < am examples (the dictation had none); the am/gm table;
+%       the det/tr check table; the PageRank / vibration / energy-level /
+%       spectral-clustering list.  PCA deliberately not named (it carries
+%       the word "principal"; see T5).
+%   T19. The instructor's research is written in the third person ("the
+%       instructor's own research ...").
+%
+%  MATRIX-UNIT REFERENCES USED: trace Sec. 9; D1-D10 Sec. 38.1 (D4 scaling,
+%  D10 det != 0 <=> rank n <=> null = {0}); Theorem 39.1 (triangular det);
+%  Theorem 51.1 (invertible matrix theorem, in Sec. 51.2); Laplace expansion
+%  Sec. 36.
+%
+%  NOTATION.  A column written across the line carries the transpose,
+%  [a, b]^T, as in the homework since 2026-11-11.  (The matrix unit writes
+%  bare brackets; this unit does not.)  theta is the circle parameter here;
+%  matrix unit Sec. 24.1 called it t and kept theta for rotation angles.
+%
+%  Compile with pdflatex or tectonic (standard TeX Live packages only).
+%==============================================================================
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+%------------------------------------------------------------------ style ----
+\titleformat{\section}{\large\bfseries\sffamily}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\setlength{\emergencystretch}{3em}
+
+\theoremstyle{plain}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{cor}[thm]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}[section]
+\newtheorem{ex}{Example}[section]
+\theoremstyle{remark}
+\newtheorem*{rmk}{Remark}
+\newtheorem*{warn}{A common confusion}
+
+\newcommand{\lookahead}{\par\smallskip\noindent
+  \textbf{\sffamily\textcolor{RoyalBlue}{Looking ahead.}}\ \ignorespaces}
+\newcommand{\lookback}[1][the matrix unit]{\par\smallskip\noindent
+  \textbf{\sffamily\textcolor{ForestGreen}{From #1.}}\ \ignorespaces}
+
+%--------------------------------------------------------------- notation ----
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\vc}[1]{\mathbf{#1}}
+\newcommand{\mt}[1]{\mathbf{#1}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\T}{^{\mathsf{T}}}
+\newcommand{\smat}[1]{\left[\begin{smallmatrix}#1\end{smallmatrix}\right]}
+\newcommand{\nullsp}[1]{\operatorname{null}[#1]}
+\DeclareMathOperator{\spanop}{span}
+\DeclareMathOperator{\diagop}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\am}{am}
+\DeclareMathOperator{\gm}{gm}
+\newcommand{\eigsp}[2]{E_{#1}[\mt{#2}]}
+
+%------------------------------------------------------------- tikz helpers --
+\tikzset{
+  vecarr/.style   = {-{Stealth[length=2.6mm,width=2.0mm]},very thick},
+  thinarr/.style  = {-{Stealth[length=2.2mm,width=1.7mm]},thick},
+  axisline/.style = {->,gray!75,thin}
+}
+% plane with axes, for the circle/ellipse panels
+\newcommand{\planeaxes}{%
+  \begin{scope}
+    \clip (-3.4,-3.4) rectangle (3.4,3.4);
+    \draw[step=1cm,gray!18,very thin] (-4,-4) grid (4,4);
+  \end{scope}
+  \draw[axisline] (-3.4,0) -- (3.6,0) node[right,font=\footnotesize] {$x$};
+  \draw[axisline] (0,-3.4) -- (0,3.6) node[above,font=\footnotesize] {$y$};
+}
+
+\title{\vspace{-1.2cm}\textbf{\sffamily MATH 231 -- Linear Algebra I}\\[4pt]
+       {\large\sffamily The Eigen Unit, Part 1 \textbullet\ Eigenvalues
+        and Eigenvectors}\\[2pt]
+       {\normalsize\sffamily Kiely Hall 326 \textbullet\
+        Instructor: Kevin Bedoya}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.6cm}
+
+\noindent\textbf{About this document.} This is Part~1 of the eigen unit, the
+last unit of the course. The unit has three parts: eigenvalues and eigenvectors
+(this part), diagonalization, and the singular value decomposition. Section
+numbers start again at~1; a reference such as ``matrix unit \S30.4'' points back
+into the matrix unit.
+
+\medskip
+\noindent\textbf{Convention.} A vector in $\R^{n}$ is a column. When a column is
+written across the line it carries the transpose, as in
+$[\,\cos\theta,\ \sin\theta\,]\T$. A bracket written across the line
+\emph{without} the transpose is a row.
+
+\medskip
+\noindent\textbf{Assumed.} Matrix--vector multiplication; the trace (matrix
+unit \S9); diagonal (scaling) matrices (matrix unit \S16); the unit circle
+described by angle (matrix unit \S24.1); the rotation matrix $\mt{R}_\theta$
+(matrix unit \S24); invariant subspaces (matrix unit \S30.4); the null space
+(matrix unit \S31) and rank--nullity (matrix unit \S32); the laws of the
+determinant D1--D10 (matrix unit \S38.1) and the determinant of a triangular
+matrix (matrix unit \S39.1); elimination for homogeneous systems (matrix unit
+\S44); the invertible matrix theorem (matrix unit \S51.2); complex numbers and
+their absolute value.
+
+\medskip
+\noindent\textbf{What you should be able to do afterwards.} Find the eigenvalues
+of a triangular matrix from its diagonal, and of a $2\times2$ matrix from its
+trace and determinant; find the eigenvectors and the eigenspace of each
+eigenvalue as $\nullsp{\lambda\mt{I}_n-\mt{A}}$; compute algebraic and geometric
+multiplicities; write down the spectrum and the spectral radius; check
+eigenvalues against the trace and the determinant; and explain why no formula
+gives the eigenvalues of every $5\times5$ matrix.
+
+%==============================================================================
+\section{What a matrix does to the unit circle}
+%==============================================================================
+
+%------------------------------------------------------------------------------
+\subsection{The unit circle, by angle}
+%------------------------------------------------------------------------------
+Every point of the unit circle in $\R^{2}$ can be written as
+\[
+  \vc{u}(\theta)=\begin{bmatrix}\cos\theta\\ \sin\theta\end{bmatrix},
+  \qquad \theta\in[0,2\pi),
+\]
+and each point is reached by exactly one $\theta$ in this interval. Each
+$\vc{u}(\theta)$ has length $1$, since $\cos^{2}\theta+\sin^{2}\theta=1$. The
+standard basis vectors and their negatives sit at the four quarter turns:
+\[
+  \vc{u}(0)=\vc{e}_1,\qquad
+  \vc{u}\!\left(\tfrac{\pi}{2}\right)=\vc{e}_2,\qquad
+  \vc{u}(\pi)=-\vc{e}_1,\qquad
+  \vc{u}\!\left(\tfrac{3\pi}{2}\right)=-\vc{e}_2 .
+\]
+
+%------------------------------------------------------------------------------
+\subsection{Pushing the circle through a matrix}
+%------------------------------------------------------------------------------
+Take
+\[
+  \mt{A}=\begin{bmatrix}2&0\\0&3\end{bmatrix}
+\]
+and multiply every point of the circle by it:
+\[
+  \vc{v}(\theta)=\mt{A}\,\vc{u}(\theta)
+  =\begin{bmatrix}2&0\\0&3\end{bmatrix}
+   \begin{bmatrix}\cos\theta\\ \sin\theta\end{bmatrix}
+  =\begin{bmatrix}2\cos\theta\\ 3\sin\theta\end{bmatrix},
+  \qquad \theta\in[0,2\pi).
+\]
+What shape do the points $\vc{v}(\theta)$ trace out? Write
+$\vc{v}(\theta)=[\,x,\ y\,]\T$. Then $x/2=\cos\theta$ and $y/3=\sin\theta$, so
+\[
+  \frac{x^{2}}{4}+\frac{y^{2}}{9}=\cos^{2}\theta+\sin^{2}\theta=1 .
+\]
+Every $\vc{v}(\theta)$ therefore lies on the ellipse
+$\dfrac{x^{2}}{2^{2}}+\dfrac{y^{2}}{3^{2}}=1$. Conversely, every point $[\,x,\ y\,]\T$
+of that ellipse is some $\vc{v}(\theta)$: the point $[\,x/2,\ y/3\,]\T$ has length
+$1$, so it is $\vc{u}(\theta)$ for some $\theta$, and then
+$\mt{A}\vc{u}(\theta)=[\,x,\ y\,]\T$. So the image of the unit circle under $\mt{A}$
+is exactly this ellipse. It is centered at the origin, its semi-major axis has
+length $3$ and lies along the $y$-axis, and its semi-minor axis has length $2$
+and lies along the $x$-axis.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.72]
+  % ---------------------------------------------------------- (a) the circle
+  \planeaxes
+  \draw[very thick] (0,0) circle (1);
+  \foreach \k in {0,...,7} \fill[gray!70] ({cos(45*\k)},{sin(45*\k)}) circle (1.6pt);
+  \draw[vecarr,BrickRed]    (0,0) -- (1,0);
+  \draw[vecarr,BrickRed]    (0,0) -- (-1,0);
+  \draw[vecarr,ForestGreen] (0,0) -- (0,1);
+  \draw[vecarr,ForestGreen] (0,0) -- (0,-1);
+  \draw[thinarr,RoyalBlue]  (0,0) -- ({cos(45)},{sin(45)});
+  \node[font=\footnotesize,BrickRed,below right]    at (1,0)  {$\vc{e}_1$};
+  \node[font=\footnotesize,BrickRed,below left]     at (-1,0) {$-\vc{e}_1$};
+  \node[font=\footnotesize,ForestGreen,above left]  at (0,1)  {$\vc{e}_2$};
+  \node[font=\footnotesize,ForestGreen,below left]  at (0,-1) {$-\vc{e}_2$};
+  \node[font=\footnotesize,RoyalBlue,above right]   at ({cos(45)},{sin(45)})
+       {$\vc{u}(\tfrac{\pi}{4})$};
+  \node[font=\small,align=center,anchor=north] at (0,-3.6)
+       {(a) the unit circle, $\vc{u}(\theta)$};
+  % ---------------------------------------------------------- (b) the ellipse
+  \begin{scope}[xshift=9.2cm]
+    \planeaxes
+    \draw[gray!60,dashed] (0,0) circle (1);
+    \draw[very thick] (0,0) ellipse [x radius=2, y radius=3];
+    \foreach \k in {0,...,7} \fill[gray!70] ({2*cos(45*\k)},{3*sin(45*\k)}) circle (1.6pt);
+    % the line through u(pi/4): A u(pi/4) is not on it
+    \draw[RoyalBlue!60,dashed] (-2.3,-2.3) -- (1.95,1.95);
+    \draw[vecarr,BrickRed]    (0,0) -- (2,0);
+    \draw[vecarr,BrickRed]    (0,0) -- (-2,0);
+    \draw[vecarr,ForestGreen] (0,0) -- (0,3);
+    \draw[vecarr,ForestGreen] (0,0) -- (0,-3);
+    \draw[thinarr,RoyalBlue]  (0,0) -- ({2*cos(45)},{3*sin(45)});
+    \node[font=\footnotesize,BrickRed,below right]    at (2,0)  {$\mt{A}\vc{e}_1$};
+    \node[font=\footnotesize,BrickRed,below left]     at (-2,0) {$\mt{A}(-\vc{e}_1)$};
+    \node[font=\footnotesize,ForestGreen,above left]  at (0,3)  {$\mt{A}\vc{e}_2$};
+    \node[font=\footnotesize,ForestGreen,below left]  at (0,-3) {$\mt{A}(-\vc{e}_2)$};
+    \node[font=\footnotesize,RoyalBlue,right]         at ({2*cos(45)},{3*sin(45)})
+         {$\mt{A}\vc{u}(\tfrac{\pi}{4})$};
+    \node[font=\small,align=center,anchor=north] at (0,-3.6)
+         {(b) its image, $\mt{A}\vc{u}(\theta)$ (unit circle dashed)};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\noindent The gray dots are $\theta=0,\frac{\pi}{4},\dots,\frac{7\pi}{4}$ in (a)
+and their images in (b). The dashed blue line in (b) is the line through
+$\vc{u}(\frac{\pi}{4})$, and $\mt{A}\vc{u}(\frac{\pi}{4})$ is not on it.
+
+%------------------------------------------------------------------------------
+\subsection{Which points keep their direction?}
+%------------------------------------------------------------------------------
+A typical point of the circle is both stretched and turned. At
+$\theta=\frac{\pi}{4}$,
+\[
+  \vc{u}\!\left(\tfrac{\pi}{4}\right)
+   =\begin{bmatrix}1/\sqrt2\\ 1/\sqrt2\end{bmatrix},
+  \qquad
+  \mt{A}\,\vc{u}\!\left(\tfrac{\pi}{4}\right)
+   =\begin{bmatrix}2/\sqrt2\\ 3/\sqrt2\end{bmatrix}.
+\]
+The first coordinate was multiplied by $2$ and the second by $3$. No single
+number multiplies both coordinates, so $\mt{A}\vc{u}(\frac{\pi}{4})$ is not a
+scalar multiple of $\vc{u}(\frac{\pi}{4})$: it points in a different direction.
+
+The four quarter-turn points behave differently:
+\[
+  \mt{A}\vc{e}_1=\begin{bmatrix}2\\0\end{bmatrix}=2\,\vc{e}_1,\qquad
+  \mt{A}(-\vc{e}_1)=2\,(-\vc{e}_1),\qquad
+  \mt{A}\vc{e}_2=\begin{bmatrix}0\\3\end{bmatrix}=3\,\vc{e}_2,\qquad
+  \mt{A}(-\vc{e}_2)=3\,(-\vc{e}_2).
+\]
+Each is stretched along its own line and not turned at all: $\pm\vc{e}_1$ by a
+factor of $2$, $\pm\vc{e}_2$ by a factor of $3$. On these four vectors,
+multiplying by the matrix $\mt{A}$ has exactly the same effect as multiplying by
+a number. The next proposition says they are the only points of the circle with
+this property.
+
+\begin{prop}\label{prop:circle}
+Let $\mt{A}=\smat{2&0\\0&3}$. For $\theta\in[0,2\pi)$, there is a scalar
+$\lambda$ with $\mt{A}\vc{u}(\theta)=\lambda\,\vc{u}(\theta)$ if and only if
+$\theta\in\{0,\frac{\pi}{2},\pi,\frac{3\pi}{2}\}$, that is, if and only if
+$\vc{u}(\theta)$ is one of $\vc{e}_1,\ \vc{e}_2,\ -\vc{e}_1,\ -\vc{e}_2$.
+\end{prop}
+
+\begin{proof}
+The four displayed equations above prove ``if''. For ``only if'', suppose
+$\mt{A}\vc{u}(\theta)=\lambda\vc{u}(\theta)$. Comparing coordinates,
+\[
+  2\cos\theta=\lambda\cos\theta
+  \quad\text{and}\quad
+  3\sin\theta=\lambda\sin\theta,
+  \qquad\text{that is,}\qquad
+  (2-\lambda)\cos\theta=0
+  \quad\text{and}\quad
+  (3-\lambda)\sin\theta=0 .
+\]
+If both $\cos\theta\neq0$ and $\sin\theta\neq0$, these force $\lambda=2$ and
+$\lambda=3$ at once, which is impossible. So $\cos\theta=0$ or $\sin\theta=0$.
+For $\theta\in[0,2\pi)$, $\cos\theta=0$ means $\theta=\frac{\pi}{2}$ or
+$\frac{3\pi}{2}$, and $\sin\theta=0$ means $\theta=0$ or $\pi$.
+\end{proof}
+
+%==============================================================================
+\section{Eigenvalues and eigenvectors}
+%==============================================================================
+
+%------------------------------------------------------------------------------
+\subsection{The definition}
+%------------------------------------------------------------------------------
+The four vectors of Proposition~\ref{prop:circle} satisfy an equation of the
+form
+\[
+  \mt{A}\vc{x}=\lambda\vc{x},
+\]
+with $\lambda=2$ for $\vc{x}=\pm\vc{e}_1$ and $\lambda=3$ for $\vc{x}=\pm\vc{e}_2$.
+The left side is a matrix times a vector; the right side is a number times the
+same vector. The equation says that, on this particular $\vc{x}$, the matrix
+$\mt{A}$ acts as the number $\lambda$ does.
+
+\begin{defn}\label{def:eig}
+Let $\mt{A}\in\R^{n\times n}$. A number $\lambda$ is an \textbf{eigenvalue} of
+$\mt{A}$ if there is a \emph{nonzero} vector $\vc{x}\in\R^{n}$ with
+\[
+  \mt{A}\vc{x}=\lambda\vc{x}.
+\]
+Each such nonzero $\vc{x}$ is an \textbf{eigenvector} of $\mt{A}$ belonging to
+the eigenvalue $\lambda$, and $(\lambda,\vc{x})$ is an \textbf{eigenpair} of
+$\mt{A}$.
+\end{defn}
+
+\noindent The matrix must be square. If $\mt{A}$ were $m\times n$ with
+$m\neq n$, then $\mt{A}\vc{x}$ would lie in $\R^{m}$ and $\lambda\vc{x}$ in
+$\R^{n}$, and the two could never be equal.
+
+\begin{ex}
+For $\mt{A}=\smat{2&0\\0&3}$, Proposition~\ref{prop:circle} found the eigenpairs
+$(2,\vc{e}_1)$, $(2,-\vc{e}_1)$, $(3,\vc{e}_2)$, $(3,-\vc{e}_2)$ among the unit
+vectors. So $2$ and $3$ are eigenvalues of $\mt{A}$.
+\end{ex}
+
+\begin{ex}
+The same holds for every diagonal matrix
+$\mt{D}=\diagop(d_1,\dots,d_n)$ (matrix unit \S16). Multiplying $\vc{e}_i$ by
+$\mt{D}$ picks out the $i$-th column of $\mt{D}$, which is $d_i\vc{e}_i$:
+\[
+  \mt{D}\vc{e}_i=d_i\,\vc{e}_i,\qquad i=1,\dots,n .
+\]
+So each diagonal entry $d_i$ is an eigenvalue of $\mt{D}$, with eigenvector
+$\vc{e}_i$.
+\end{ex}
+
+%------------------------------------------------------------------------------
+\subsection{The name}
+%------------------------------------------------------------------------------
+\emph{Eigen} is German for ``own'', in the sense of ``belonging to'' or
+``characteristic of''. Whether a given pair $(\lambda,\vc{x})$ satisfies
+$\mt{A}\vc{x}=\lambda\vc{x}$ depends on $\mt{A}$ alone, so the eigenvalues and
+eigenvectors are the matrix's \emph{own} numbers and vectors. Two different
+matrices usually have different ones. Older books in English call them
+\emph{characteristic values} and \emph{characteristic vectors}, and that word
+survives in the \emph{characteristic polynomial}, the tool for finding them.
+
+%------------------------------------------------------------------------------
+\subsection{Reading the definition carefully}
+%------------------------------------------------------------------------------
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \textbf{Why $\vc{x}\neq\vc{0}$.} For every matrix and every number,
+        $\mt{A}\vc{0}=\vc{0}=\lambda\vc{0}$. If $\vc{x}=\vc{0}$ were allowed,
+        every number would be an eigenvalue of every matrix, and the word would
+        tell us nothing about $\mt{A}$. The number $\lambda=0$, on the other
+        hand, \emph{is} allowed: $\mt{A}\vc{x}=0\,\vc{x}=\vc{0}$ with
+        $\vc{x}\neq\vc{0}$ says exactly that $\vc{x}$ is a nonzero vector of
+        $\nullsp{\mt{A}}$ (matrix unit \S31). So $0$ is an eigenvalue of
+        $\mt{A}$ exactly when $\nullsp{\mt{A}}\neq\{\vc{0}\}$.
+
+  \item \textbf{Eigenvectors come in whole lines.} If $\mt{A}\vc{x}=\lambda\vc{x}$
+        and $c\neq0$ is a number, then
+        \[
+          \mt{A}(c\vc{x})=c\,\mt{A}\vc{x}=c\lambda\vc{x}=\lambda(c\vc{x}),
+        \]
+        so $c\vc{x}$ is also an eigenvector, with the same eigenvalue. For
+        $\mt{A}=\smat{2&0\\0&3}$, every nonzero point of the $x$-axis is an
+        eigenvector for $\lambda=2$ and every nonzero point of the $y$-axis is
+        one for $\lambda=3$. The unit circle crosses each of these lines at two
+        points, which is why Proposition~\ref{prop:circle} found the
+        eigenvectors in pairs $\pm\vc{e}_1$, $\pm\vc{e}_2$. In the language of
+        matrix unit \S30.4, the line $\spanop\{\vc{x}\}$ through an eigenvector
+        is an invariant line of $\mt{A}$.
+
+  \item \textbf{A real matrix need not have a real eigenvector.} Rotation by a
+        quarter turn (matrix unit \S24) is
+        \[
+          \mt{R}_{\pi/2}=\begin{bmatrix}0&-1\\1&0\end{bmatrix},
+          \qquad
+          \mt{R}_{\pi/2}\begin{bmatrix}x\\y\end{bmatrix}
+          =\begin{bmatrix}-y\\x\end{bmatrix}.
+        \]
+        Suppose $\mt{R}_{\pi/2}[\,x,\ y\,]\T=\lambda[\,x,\ y\,]\T$ for a real
+        number $\lambda$. Then $-y=\lambda x$ and $x=\lambda y$, so
+        $x=\lambda y=\lambda(-\lambda x)=-\lambda^{2}x$, that is,
+        $(1+\lambda^{2})\,x=0$. Since $1+\lambda^{2}>0$, $x=0$, and then
+        $y=-\lambda x=0$. The only solution is the zero vector, so
+        $\mt{R}_{\pi/2}$ has no real eigenvalue and no real eigenvector.
+        Geometrically, a quarter turn moves every nonzero vector off its own
+        line; the image of the unit circle is the unit circle again, but no
+        point of it stays in its own direction.
+
+        Allowing complex numbers repairs this: $\lambda=i$ and $\lambda=-i$ are
+        eigenvalues of $\mt{R}_{\pi/2}$ (with complex eigenvectors). In general,
+        every $n\times n$ matrix has at least one eigenvalue in $\C$. We state
+        this without proof here; it will follow from the characteristic
+        polynomial.
+\end{enumerate}
+
+%==============================================================================
+\section{Finding the eigenvalues}
+%==============================================================================
+For a diagonal matrix the eigenvalues can be read off the diagonal
+(Example~2.2). For other matrices they are hidden, and this section shows how
+to find them. We take as given that every $\mt{A}\in\R^{n\times n}$ has
+eigenvalues, possibly complex ones (\S2.3(c)); we will not need to prove it.
+
+%------------------------------------------------------------------------------
+\subsection{From \texorpdfstring{$\mt{A}\vc{x}=\lambda\vc{x}$}{Ax = lambda x} to a determinant}
+%------------------------------------------------------------------------------
+Suppose $(\lambda,\vc{x})$ is an eigenpair of $\mt{A}$. Subtract $\mt{A}\vc{x}$
+from both sides of $\mt{A}\vc{x}=\lambda\vc{x}$, and write
+$\lambda\vc{x}=\lambda\mt{I}_n\vc{x}$, so that both terms are a matrix times
+$\vc{x}$:
+\[
+  \vc{0}=\lambda\vc{x}-\mt{A}\vc{x}
+        =\lambda\mt{I}_n\vc{x}-\mt{A}\vc{x}
+        =(\lambda\mt{I}_n-\mt{A})\,\vc{x}.
+\]
+So $\vc{x}$ is a vector in $\nullsp{\lambda\mt{I}_n-\mt{A}}$, and it is not the
+zero vector. The square matrix $\lambda\mt{I}_n-\mt{A}$ therefore cannot have
+full rank, since a full-rank square matrix has only $\vc{0}$ in its null
+space. By law D10 of the determinant (matrix unit \S38.1),
+\[
+  \det(\lambda\mt{I}_n-\mt{A})=0 .
+\]
+The argument also runs backwards. If $\det(\lambda\mt{I}_n-\mt{A})=0$, then D10
+gives a nonzero $\vc{x}$ with $(\lambda\mt{I}_n-\mt{A})\vc{x}=\vc{0}$, which is
+$\mt{A}\vc{x}=\lambda\vc{x}$.
+
+\begin{thm}\label{thm:eigdet}
+Let $\mt{A}\in\R^{n\times n}$ and let $\lambda$ be a number. The following are
+equivalent:
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em,itemsep=2pt]
+  \item $\lambda$ is an eigenvalue of $\mt{A}$;
+  \item $\nullsp{\lambda\mt{I}_n-\mt{A}}\neq\{\vc{0}\}$;
+  \item $\rank(\lambda\mt{I}_n-\mt{A})<n$, that is, $\lambda\mt{I}_n-\mt{A}$
+        does not have full rank;
+  \item $\det(\lambda\mt{I}_n-\mt{A})=0$.
+\end{enumerate}
+\end{thm}
+
+\begin{proof}
+(a)$\iff$(b): for $\vc{x}\neq\vc{0}$, the equation $\mt{A}\vc{x}=\lambda\vc{x}$
+is the same equation as $(\lambda\mt{I}_n-\mt{A})\vc{x}=\vc{0}$, by the
+computation above. (b)$\iff$(c)$\iff$(d): this is D10 (equivalently, the
+invertible matrix theorem, Theorem~51.1 of the matrix unit) applied to the
+matrix $\lambda\mt{I}_n-\mt{A}$.
+\end{proof}
+
+\noindent Condition (d) no longer mentions $\vc{x}$. The eigenvalues can be
+found first, on their own, without knowing a single eigenvector. Condition (b)
+says where the eigenvectors are once $\lambda$ is known: they are the nonzero
+vectors of $\nullsp{\lambda\mt{I}_n-\mt{A}}$.
+
+\begin{rmk}
+If $\lambda$ is a complex number, $\lambda\mt{I}_n-\mt{A}$ has complex entries.
+The matrix-unit facts used above (D10, the invertible matrix theorem) hold word
+for word with complex numbers in place of real ones, and we use them that way.
+\end{rmk}
+
+%------------------------------------------------------------------------------
+\subsection{Triangular matrices}
+%------------------------------------------------------------------------------
+Let $\mt{A}\in\R^{n\times n}$ be upper triangular, so $a_{ij}=0$ whenever $i>j$.
+Then $\lambda\mt{I}_n-\mt{A}$ is upper triangular too. Below the diagonal its
+entries are $0-a_{ij}=0$, and on the diagonal they are $\lambda-a_{kk}$:
+\[
+  \lambda\mt{I}_n-\mt{A}=
+  \begin{bmatrix}
+    \lambda-a_{11} & -a_{12} & \cdots & -a_{1n}\\
+    0 & \lambda-a_{22} & \cdots & -a_{2n}\\
+    \vdots & & \ddots & \vdots\\
+    0 & \cdots & 0 & \lambda-a_{nn}
+  \end{bmatrix}.
+\]
+The determinant of a triangular matrix is the product of its diagonal entries
+(matrix unit, Theorem~39.1), so
+\[
+  \det(\lambda\mt{I}_n-\mt{A})
+  =(\lambda-a_{11})(\lambda-a_{22})\cdots(\lambda-a_{nn})
+  =\prod_{k=1}^{n}(\lambda-a_{kk}).
+\]
+Multiplied out, this is a polynomial in $\lambda$ of degree $n$ with leading
+term $\lambda^{n}$. A product is zero exactly when one of its factors is zero,
+so its roots are $a_{11},a_{22},\dots,a_{nn}$. Together with
+Theorem~\ref{thm:eigdet}, this gives the following theorem.
+
+\begin{thm}\label{thm:triangular}
+The eigenvalues of a triangular matrix (upper or lower) are its diagonal
+entries $a_{11},a_{22},\dots,a_{nn}$.
+\end{thm}
+
+\begin{proof}
+The upper triangular case is the computation above. If $\mt{A}$ is lower
+triangular, then $\lambda\mt{I}_n-\mt{A}$ is lower triangular with the same
+diagonal entries $\lambda-a_{kk}$, and Theorem~39.1 of the matrix unit applies
+to it in the same way.
+\end{proof}
+
+\noindent A diagonal matrix is triangular, so Example~2.2 is a special case.
+Theorem~\ref{thm:triangular} adds what that example could not show: a diagonal
+matrix has \emph{no} eigenvalues other than its diagonal entries.
+
+\begin{ex}\label{ex:tri2}
+$\mt{A}=\smat{2&1\\0&3}$ is upper triangular, and
+\[
+  \det(\lambda\mt{I}_2-\mt{A})
+  =\det\begin{bmatrix}\lambda-2&-1\\0&\lambda-3\end{bmatrix}
+  =(\lambda-2)(\lambda-3).
+\]
+Its eigenvalues are $2$ and $3$, the same as those of $\diagop(2,3)$ in \S1,
+although the two matrices are different. The eigenvalues alone do not determine
+the matrix.
+\end{ex}
+
+\begin{ex}\label{ex:tri3}
+$\mt{A}=\begin{bmatrix}4&1&-2\\0&4&5\\0&0&-1\end{bmatrix}$ gives
+$\det(\lambda\mt{I}_3-\mt{A})=(\lambda-4)(\lambda-4)(\lambda+1)
+=(\lambda-4)^{2}(\lambda+1)$. The eigenvalues are $4$ and $-1$. The diagonal
+entry $4$ appears twice, and it is a double root of the polynomial. Listed with
+multiplicity, the eigenvalues are $4,4,-1$.
+\end{ex}
+
+%------------------------------------------------------------------------------
+\subsection{The characteristic polynomial}
+%------------------------------------------------------------------------------
+\begin{defn}[Characteristic polynomial]
+The \textbf{characteristic polynomial} of $\mt{A}\in\R^{n\times n}$ is
+\[
+  \chi_{\mt{A}}(\lambda)=\det(\lambda\mt{I}_n-\mt{A}).
+\]
+\end{defn}
+
+\noindent For a triangular matrix, $\chi_{\mt{A}}(\lambda)=\prod_{k=1}^{n}(\lambda-a_{kk})$.
+For every $\mt{A}\in\R^{n\times n}$, $\chi_{\mt{A}}(\lambda)$ is a polynomial in
+$\lambda$ of degree $n$ with leading term $\lambda^{n}$. This can be proved by
+induction on $n$ from the Laplace expansion (matrix unit \S36); we accept it
+without proof. In this language, Theorem~\ref{thm:eigdet} reads as follows.
+
+\begin{thm}\label{thm:charpoly}
+The eigenvalues of $\mt{A}$ are exactly the roots of its characteristic
+polynomial $\chi_{\mt{A}}$.
+\end{thm}
+
+\begin{proof}
+$\chi_{\mt{A}}(\lambda)=0$ is condition (d) of Theorem~\ref{thm:eigdet}, and
+condition (a) says that $\lambda$ is an eigenvalue.
+\end{proof}
+
+\noindent Two consequences follow at once. A polynomial of degree $n$ has at
+most $n$ distinct roots, so an $n\times n$ matrix has \emph{at most $n$
+distinct eigenvalues}. And by the fundamental theorem of algebra, a polynomial
+of degree $n\ge1$ has a root in $\C$; this is why every square matrix has a
+complex eigenvalue, the fact \S2.3(c) promised and this section took as given.
+
+\begin{rmk}[Another convention]
+Many books write the characteristic polynomial as $\det(\mt{A}-\lambda\mt{I}_n)$.
+Since $\mt{A}-\lambda\mt{I}_n=(-1)(\lambda\mt{I}_n-\mt{A})$, law D4 gives
+$\det(\mt{A}-\lambda\mt{I}_n)=(-1)^{n}\det(\lambda\mt{I}_n-\mt{A})$. The two
+polynomials have the same roots, hence the same eigenvalues. We use
+$\lambda\mt{I}_n-\mt{A}$ because its leading term is always $+\lambda^{n}$.
+\end{rmk}
+
+%==============================================================================
+\section{The \texorpdfstring{$2\times2$}{2x2} case}
+%==============================================================================
+
+%------------------------------------------------------------------------------
+\subsection{The characteristic polynomial of a \texorpdfstring{$2\times2$}{2x2} matrix}
+%------------------------------------------------------------------------------
+Let
+\[
+  \mt{A}=\begin{bmatrix}a&b\\c&d\end{bmatrix}\in\R^{2\times2},
+  \qquad
+  \lambda\mt{I}_2-\mt{A}=\begin{bmatrix}\lambda-a&-b\\-c&\lambda-d\end{bmatrix}.
+\]
+Then
+\[
+  \chi_{\mt{A}}(\lambda)
+  =(\lambda-a)(\lambda-d)-(-b)(-c)
+  =\lambda^{2}-a\lambda-d\lambda+ad-bc
+  =\lambda^{2}-(a+d)\,\lambda+(ad-bc).
+\]
+Both coefficients are familiar. The coefficient $a+d$ is the trace of
+$\mt{A}$, the sum of its diagonal entries (matrix unit \S9), and $ad-bc$ is its
+determinant. So
+\[
+  \boxed{\;\chi_{\mt{A}}(\lambda)=\lambda^{2}-\tr(\mt{A})\,\lambda+\det(\mt{A})\;}
+\]
+For a $2\times2$ matrix, the characteristic polynomial can be written down from
+two numbers, without computing $\det(\lambda\mt{I}_2-\mt{A})$ at all.
+
+%------------------------------------------------------------------------------
+\subsection{The eigenvalue formula}
+%------------------------------------------------------------------------------
+The eigenvalues are the roots of $\lambda^{2}-\tr(\mt{A})\,\lambda+\det(\mt{A})=0$.
+The quadratic formula, with coefficients $1$, $-\tr(\mt{A})$ and
+$\det(\mt{A})$, gives
+\[
+  \boxed{\;\lambda=\frac{\tr(\mt{A})\pm\sqrt{\tr(\mt{A})^{2}-4\det(\mt{A})}}{2}\;}
+\]
+In terms of the entries, the quantity under the square root is
+\[
+  (a+d)^{2}-4(ad-bc)=a^{2}+2ad+d^{2}-4ad+4bc=(a-d)^{2}+4bc,
+\]
+so equivalently
+\[
+  \lambda=\frac{(a+d)\pm\sqrt{(a-d)^{2}+4bc}}{2}.
+\]
+The \textbf{discriminant} $\Delta=\tr(\mt{A})^{2}-4\det(\mt{A})$ decides what kind
+of eigenvalues $\mt{A}$ has:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item $\Delta>0$: two distinct real eigenvalues;
+  \item $\Delta=0$: one real eigenvalue, $\lambda=\tfrac12\tr(\mt{A})$, a double
+        root of $\chi_{\mt{A}}$;
+  \item $\Delta<0$: no real eigenvalue, and two complex eigenvalues
+        $\tfrac12\bigl(\tr(\mt{A})\pm i\sqrt{-\Delta}\,\bigr)$, which are
+        complex conjugates of each other.
+\end{itemize}
+
+\begin{cor}\label{cor:sumprod}
+If $\lambda_1,\lambda_2$ are the eigenvalues of $\mt{A}\in\R^{2\times2}$, listed
+with multiplicity, then
+\[
+  \lambda_1+\lambda_2=\tr(\mt{A}),
+  \qquad
+  \lambda_1\lambda_2=\det(\mt{A}).
+\]
+\end{cor}
+
+\begin{proof}
+Write $t=\tr(\mt{A})$, $\delta=\det(\mt{A})$ and $\Delta=t^{2}-4\delta$. Then
+$\lambda_{1,2}=\tfrac12\bigl(t\pm\sqrt{\Delta}\bigr)$. Adding, the square roots
+cancel and leave $t$. Multiplying,
+$\lambda_1\lambda_2=\tfrac14\bigl(t^{2}-\Delta\bigr)=\tfrac14\cdot4\delta=\delta$.
+\end{proof}
+
+%------------------------------------------------------------------------------
+\subsection{Checking the formula}
+%------------------------------------------------------------------------------
+The formula agrees with every eigenvalue found so far:
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l c c c l@{}}
+\toprule
+$\mt{A}$ & $\tr(\mt{A})$ & $\det(\mt{A})$ & $\Delta$ & eigenvalues
+  $\tfrac12\bigl(\tr(\mt{A})\pm\sqrt{\Delta}\bigr)$ \\
+\midrule
+$\smat{2&0\\0&3}$ (\S1) & $5$ & $6$ & $1$ & $\tfrac12(5\pm1)=3,\ 2$ \\
+$\smat{2&1\\0&3}$ (Example~\ref{ex:tri2}) & $5$ & $6$ & $1$ & $3,\ 2$ \\
+$\mt{R}_{\pi/2}=\smat{0&-1\\1&0}$ (\S2.3(c)) & $0$ & $1$ & $-4$ &
+  $\tfrac12\bigl(0\pm\sqrt{-4}\,\bigr)=\pm i$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The last row confirms \S2.3(c): the quarter turn has $\Delta<0$, so it
+has no real eigenvalue, and its complex eigenvalues are $\pm i$.
+
+\begin{warn}
+The eigenvalues of a matrix are \emph{not} its diagonal entries in general;
+Theorem~\ref{thm:triangular} needs the matrix to be triangular. The diagonal
+entries of $\mt{R}_{\pi/2}$ are $0$ and $0$, but its eigenvalues are $i$ and
+$-i$. What survives for every $2\times2$ matrix is
+Corollary~\ref{cor:sumprod}: the diagonal entries and the eigenvalues have the
+same \emph{sum}.
+\end{warn}
+
+%==============================================================================
+\section{Finding the eigenvectors}
+%==============================================================================
+
+%------------------------------------------------------------------------------
+\subsection{The recipe}
+%------------------------------------------------------------------------------
+Condition (b) of Theorem~\ref{thm:eigdet} says where the eigenvectors are: for an
+eigenvalue $\lambda$, they are the nonzero vectors of
+$\nullsp{\lambda\mt{I}_n-\mt{A}}$. So once the eigenvalues are known, each one
+costs a single homogeneous system.
+\begin{enumerate}[label=\textbf{Step \arabic*.},leftmargin=4.2em,itemsep=2pt]
+  \item Find the eigenvalues: the roots of $\chi_{\mt{A}}$ (\S3--\S4).
+  \item For each eigenvalue $\lambda$, solve $(\lambda\mt{I}_n-\mt{A})\vc{x}=\vc{0}$
+        by elimination (matrix unit \S44). Its nonzero solutions are the
+        eigenvectors belonging to $\lambda$.
+\end{enumerate}
+Because $\det(\lambda\mt{I}_n-\mt{A})=0$, Step~2 always has nonzero solutions.
+If elimination returns only $\vc{x}=\vc{0}$, then $\lambda$ is not an eigenvalue
+and there is an arithmetic error in Step~1. Any eigenvector can be checked by
+computing $\mt{A}\vc{x}$ and comparing it with $\lambda\vc{x}$.
+
+\begin{ex}\label{ex:full}
+Let $\mt{A}=\begin{bmatrix}4&1\\2&3\end{bmatrix}$.
+
+\smallskip\noindent\emph{Step 1.} $\tr(\mt{A})=7$ and $\det(\mt{A})=12-2=10$, so
+$\Delta=49-40=9$ and $\lambda=\tfrac12(7\pm3)$. The eigenvalues are
+$\lambda_1=5$ and $\lambda_2=2$.
+
+\smallskip\noindent\emph{Step 2, $\lambda_1=5$.}
+$5\mt{I}_2-\mt{A}=\begin{bmatrix}1&-1\\-2&2\end{bmatrix}$. The second row is
+$-2$ times the first, so the system is the single equation $x_1-x_2=0$. Its
+solutions are $t\,[\,1,\ 1\,]\T$, and for $t\neq0$ these are the eigenvectors
+belonging to $5$. Take $\vc{v}_1=[\,1,\ 1\,]\T$. Check:
+$\mt{A}\vc{v}_1=[\,5,\ 5\,]\T=5\vc{v}_1$.
+
+\smallskip\noindent\emph{Step 2, $\lambda_2=2$.}
+$2\mt{I}_2-\mt{A}=\begin{bmatrix}-2&-1\\-2&-1\end{bmatrix}$. The rows are equal,
+so the system is the single equation $-2x_1-x_2=0$, that is, $x_2=-2x_1$. Its
+solutions are $t\,[\,1,\ -2\,]\T$. Take $\vc{v}_2=[\,1,\ -2\,]\T$. Check:
+$\mt{A}\vc{v}_2=[\,4-2,\ 2-6\,]\T=[\,2,\ -4\,]\T=2\vc{v}_2$.
+\end{ex}
+
+\noindent In both cases $\lambda\mt{I}_2-\mt{A}$ had rank $1$: its two rows were
+multiples of each other, so one equation was enough. For a $2\times2$ matrix
+this always happens, with one exception. Since $\det(\lambda\mt{I}_2-\mt{A})=0$,
+the rank of $\lambda\mt{I}_2-\mt{A}$ is $1$ or $0$, and rank $0$ means that
+$\lambda\mt{I}_2-\mt{A}$ is the zero matrix. That exception is next.
+
+%------------------------------------------------------------------------------
+\subsection{One eigenvalue, two independent eigenvectors}
+%------------------------------------------------------------------------------
+\begin{ex}\label{ex:3I}
+Let $\mt{A}=3\mt{I}_2=\begin{bmatrix}3&0\\0&3\end{bmatrix}$. Then
+$\chi_{\mt{A}}(\lambda)=(\lambda-3)^{2}$, so the only eigenvalue is $3$, a double
+root. In Step~2, $3\mt{I}_2-\mt{A}$ is the zero matrix, and \emph{every}
+vector solves $(3\mt{I}_2-\mt{A})\vc{x}=\vc{0}$. So every nonzero vector of
+$\R^{2}$ is an eigenvector belonging to $3$. In particular $\vc{x}=\vc{e}_1$ and
+$\vc{y}=\vc{e}_2$ are two linearly independent eigenvectors belonging to the
+same eigenvalue.
+\end{ex}
+
+\noindent For $2\times2$ matrices, this is the only way it can happen.
+
+\begin{prop}\label{prop:scalar}
+If $\mt{A}\in\R^{2\times2}$ has an eigenvalue $\lambda$ with two linearly
+independent eigenvectors, then $\mt{A}=\lambda\mt{I}_2$.
+\end{prop}
+
+\begin{proof}
+Let $\vc{x},\vc{y}$ be the two eigenvectors. Two independent vectors in $\R^{2}$
+span $\R^{2}$ (matrix unit, Corollary~32.2), so every $\vc{v}\in\R^{2}$ is
+$\vc{v}=\alpha\vc{x}+\beta\vc{y}$ for some numbers $\alpha,\beta$, and then
+$(\lambda\mt{I}_2-\mt{A})\vc{v}
+=\alpha(\lambda\mt{I}_2-\mt{A})\vc{x}+\beta(\lambda\mt{I}_2-\mt{A})\vc{y}=\vc{0}$.
+In particular $(\lambda\mt{I}_2-\mt{A})\vc{e}_1=\vc{0}$ and
+$(\lambda\mt{I}_2-\mt{A})\vc{e}_2=\vc{0}$. These are the two columns of
+$\lambda\mt{I}_2-\mt{A}$, so it is the zero matrix, and $\mt{A}=\lambda\mt{I}_2$.
+\end{proof}
+
+\noindent Larger matrices can have such an eigenvalue without being a multiple of
+$\mt{I}$. For $\mt{A}=\diagop(3,3,5)$, $\chi_{\mt{A}}(\lambda)=(\lambda-3)^{2}(\lambda-5)$
+and $3\mt{I}_3-\mt{A}=\diagop(0,0,-2)$. The system
+$(3\mt{I}_3-\mt{A})\vc{x}=\vc{0}$ says only $x_3=0$, so $\vc{e}_1$ and $\vc{e}_2$
+are two independent eigenvectors belonging to $3$.
+
+%------------------------------------------------------------------------------
+\subsection{Combinations of eigenvectors}
+%------------------------------------------------------------------------------
+Suppose $\mt{A}\vc{x}=\lambda\vc{x}$ and $\mt{A}\vc{y}=\lambda\vc{y}$, with the
+\emph{same} $\lambda$. Then
+\[
+  \mt{A}(\vc{x}+\vc{y})=\mt{A}\vc{x}+\mt{A}\vc{y}=\lambda\vc{x}+\lambda\vc{y}
+  =\lambda(\vc{x}+\vc{y}),
+\]
+and more generally, for any numbers $\alpha$ and $\beta$,
+\[
+  \mt{A}(\alpha\vc{x}+\beta\vc{y})=\alpha\mt{A}\vc{x}+\beta\mt{A}\vc{y}
+  =\alpha\lambda\vc{x}+\beta\lambda\vc{y}=\lambda(\alpha\vc{x}+\beta\vc{y}).
+\]
+So every vector $\vc{u}=\alpha\vc{x}+\beta\vc{y}$ of $\spanop\{\vc{x},\vc{y}\}$
+satisfies $\mt{A}\vc{u}=\lambda\vc{u}$, and every \emph{nonzero} one is an
+eigenvector belonging to $\lambda$. (The choice $\alpha=\beta=0$ gives
+$\vc{u}=\vc{0}$, which satisfies the equation but is never an eigenvector.) The
+same computation works for any number of eigenvectors belonging to $\lambda$. In
+Example~\ref{ex:3I}, $\spanop\{\vc{e}_1,\vc{e}_2\}=\R^{2}$, which is why every
+nonzero vector of the plane turned out to be an eigenvector.
+
+\begin{warn}
+This needs the \emph{same} eigenvalue. In Example~\ref{ex:full},
+$\vc{v}_1+\vc{v}_2=[\,2,\ -1\,]\T$ and
+$\mt{A}(\vc{v}_1+\vc{v}_2)=[\,7,\ 1\,]\T$, which is not a multiple of
+$[\,2,\ -1\,]\T$. The sum of eigenvectors belonging to different eigenvalues is
+in general not an eigenvector.
+\end{warn}
+
+%==============================================================================
+\section{Eigenspaces and multiplicity}
+%==============================================================================
+
+%------------------------------------------------------------------------------
+\subsection{The eigenspace}
+%------------------------------------------------------------------------------
+\begin{defn}[Eigenspace]
+Let $\lambda$ be an eigenvalue of $\mt{A}\in\R^{n\times n}$. The
+\textbf{eigenspace} of $\mt{A}$ belonging to $\lambda$ is
+\[
+  \eigsp{\lambda}{A}=\nullsp{\lambda\mt{I}_n-\mt{A}}
+  =\{\vc{x}\in\R^{n}:\ \mt{A}\vc{x}=\lambda\vc{x}\}.
+\]
+\end{defn}
+
+\noindent So $\eigsp{\lambda}{A}$ consists of all the eigenvectors belonging to
+$\lambda$, together with the zero vector. As a null space it is a subspace of
+$\R^{n}$ (matrix unit \S31.2). It is also the set of all linear combinations of
+the eigenvectors belonging to $\lambda$. Every such combination lies in
+$\eigsp{\lambda}{A}$ by \S5.3, and every vector of $\eigsp{\lambda}{A}$ is either
+$\vc{0}$ or itself an eigenvector.
+
+\begin{ex}\label{ex:eigsp}\leavevmode
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item $\mt{A}=\diagop(2,3)$ of \S1: $\eigsp{2}{A}$ is the $x$-axis and
+        $\eigsp{3}{A}$ is the $y$-axis, the lines of \S2.3(b).
+  \item $\mt{A}=\smat{4&1\\2&3}$ (Example~\ref{ex:full}):
+        $\eigsp{5}{A}=\spanop\{[\,1,\ 1\,]\T\}$ and
+        $\eigsp{2}{A}=\spanop\{[\,1,\ -2\,]\T\}$, two lines through the origin.
+  \item $\mt{A}=3\mt{I}_2$ (Example~\ref{ex:3I}):
+        $\eigsp{3}{A}=\spanop\{\vc{e}_1,\vc{e}_2\}=\R^{2}$.
+  \item $\mt{A}=\diagop(3,3,5)$: $\eigsp{3}{A}=\spanop\{\vc{e}_1,\vc{e}_2\}$,
+        the $xy$-plane, and $\eigsp{5}{A}=\spanop\{\vc{e}_3\}$, the $z$-axis.
+\end{itemize}
+\end{ex}
+
+%------------------------------------------------------------------------------
+\subsection{Two multiplicities}
+%------------------------------------------------------------------------------
+An eigenvalue can be counted in two ways. In the definition below, $\mu$ names a
+particular eigenvalue, to keep it apart from the variable $\lambda$ of
+$\chi_{\mt{A}}$.
+
+\begin{defn}[Algebraic and geometric multiplicity]
+Let $\mu$ be an eigenvalue of $\mt{A}\in\R^{n\times n}$.
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+  \item The \textbf{algebraic multiplicity} $\am(\mu)$ is the number of times
+        $\mu$ is a root of $\chi_{\mt{A}}$: the largest $k$ such that
+        $(\lambda-\mu)^{k}$ is a factor of $\chi_{\mt{A}}(\lambda)$.
+  \item The \textbf{geometric multiplicity} $\gm(\mu)$ is the dimension of the
+        eigenspace, $\gm(\mu)=\dim\eigsp{\mu}{A}$. Equivalently, it is the
+        largest number of linearly independent eigenvectors belonging to $\mu$.
+\end{itemize}
+\end{defn}
+
+\noindent The names say what is being counted. The algebraic multiplicity counts
+roots of a polynomial, an object of algebra. The geometric multiplicity measures
+the size of a subspace, an object of geometry. To compute it, apply
+rank--nullity (matrix unit, Theorem~32.1) to $\mu\mt{I}_n-\mt{A}$:
+\[
+  \gm(\mu)=\dim\nullsp{\mu\mt{I}_n-\mt{A}}=n-\rank(\mu\mt{I}_n-\mt{A}).
+\]
+
+\begin{ex}\label{ex:mult}
+Every example so far, together with the shear $\smat{1&1\\0&1}$ of matrix unit
+\S30.4:
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l l r c c l@{}}
+\toprule
+$\mt{A}$ & $\chi_{\mt{A}}(\lambda)$ & $\mu$ & $\am(\mu)$ & $\gm(\mu)$ & $\eigsp{\mu}{A}$ \\
+\midrule
+$\smat{4&1\\2&3}$ & $(\lambda-5)(\lambda-2)$ & $5$ & $1$ & $1$ & $\spanop\{[\,1,\ 1\,]\T\}$ \\
+                  &                          & $2$ & $1$ & $1$ & $\spanop\{[\,1,\ -2\,]\T\}$ \\
+\addlinespace
+$3\mt{I}_2$ & $(\lambda-3)^{2}$ & $3$ & $2$ & $2$ & $\R^{2}$ \\
+\addlinespace
+$\smat{1&1\\0&1}$ & $(\lambda-1)^{2}$ & $1$ & $2$ & $1$ & $\spanop\{\vc{e}_1\}$ \\
+\addlinespace
+$\smat{4&1&-2\\0&4&5\\0&0&-1}$ (Ex.~\ref{ex:tri3})
+  & $(\lambda-4)^{2}(\lambda+1)$ & $4$ & $2$ & $1$ & $\spanop\{\vc{e}_1\}$ \\
+  &                              & $-1$ & $1$ & $1$ & $\spanop\{[\,3,\ -5,\ 5\,]\T\}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+For the shear, $\mt{I}_2-\mt{A}=\smat{0&-1\\0&0}$ has rank $1$, so
+$\gm(1)=2-1=1$. The system is the single equation $-x_2=0$, so the eigenspace is
+the $x$-axis, the shear's only invariant line (matrix unit \S30.4). For the
+$3\times3$ matrix, $4\mt{I}_3-\mt{A}=\smat{0&-1&2\\0&0&-5\\0&0&5}$ has rank $2$, so
+$\gm(4)=3-2=1$.
+\end{ex}
+
+\noindent Compare $3\mt{I}_2$ with the shear. Both characteristic polynomials
+have the form $(\lambda-\mu)^{2}$, yet the geometric multiplicities differ. The
+characteristic polynomial alone does not determine the geometric multiplicity.
+
+%------------------------------------------------------------------------------
+\subsection{The inequality between them}
+%------------------------------------------------------------------------------
+\begin{thm}\label{thm:amgm}
+For every eigenvalue $\mu$ of $\mt{A}\in\R^{n\times n}$,
+\[
+  1\le\gm(\mu)\le\am(\mu).
+\]
+\end{thm}
+
+\noindent The left inequality is immediate. Since $\mu$ is an eigenvalue, it has
+at least one eigenvector, so $\eigsp{\mu}{A}\neq\{\vc{0}\}$. We state the right
+inequality without proof for general $n$, and prove it for $n=2$.
+
+\begin{proof}[Proof for $n=2$]
+$\chi_{\mt{A}}$ has degree $2$, so $\am(\mu)$ is $1$ or $2$, and $\gm(\mu)\le2$
+because $\eigsp{\mu}{A}$ is a subspace of $\R^{2}$. So the only case to rule out
+is $\am(\mu)=1$ with $\gm(\mu)=2$. Suppose it happens. Since $\mu$ is a root of
+$\chi_{\mt{A}}$ exactly once, $\chi_{\mt{A}}(\lambda)=(\lambda-\mu)(\lambda-\nu)$
+with $\nu\neq\mu$, and $\nu=\tr(\mt{A})-\mu$ is real by
+Corollary~\ref{cor:sumprod}. As a root of $\chi_{\mt{A}}$, $\nu$ is an
+eigenvalue, so there is a $\vc{z}\neq\vc{0}$ with $\mt{A}\vc{z}=\nu\vc{z}$. On
+the other hand, $\gm(\mu)=2$ gives two independent eigenvectors belonging to
+$\mu$. They span $\R^{2}$ (matrix unit, Corollary~32.2), so
+$\eigsp{\mu}{A}=\R^{2}$. In particular $\vc{z}\in\eigsp{\mu}{A}$, that is,
+$\mt{A}\vc{z}=\mu\vc{z}$. Then $\mu\vc{z}=\nu\vc{z}$, so
+$(\mu-\nu)\vc{z}=\vc{0}$, and since $\vc{z}\neq\vc{0}$, $\mu=\nu$. This
+contradicts $\nu\neq\mu$.
+\end{proof}
+
+\noindent In words, the eigenvector of the second eigenvalue would have to lie
+in the eigenspace of the first, and that forces the two eigenvalues to be equal.
+(Proposition~\ref{prop:scalar} gives a second route: $\gm(\mu)=2$ forces
+$\mt{A}=\mu\mt{I}_2$, whose characteristic polynomial is $(\lambda-\mu)^{2}$.)
+The geometric multiplicity can be strictly smaller than the algebraic one, as
+for the shear and the $3\times3$ matrix in Example~\ref{ex:mult}, but it is
+never larger.
+
+\begin{defn}[Simple eigenvalue]
+An eigenvalue $\mu$ is \textbf{simple} if $\am(\mu)=1$.
+\end{defn}
+
+\noindent By Theorem~\ref{thm:amgm}, a simple eigenvalue has
+$1\le\gm(\mu)\le1$. So a simple eigenvalue has $\am(\mu)=\gm(\mu)=1$. Both
+eigenvalues of $\smat{4&1\\2&3}$ are simple. In general, the two eigenvalues of
+a $2\times2$ matrix are simple exactly when $\Delta\neq0$. When $\Delta=0$, the
+single eigenvalue $\mu=\tfrac12\tr(\mt{A})$ has $\am(\mu)=2$. Its geometric
+multiplicity is $2$ if $\mt{A}=\mu\mt{I}_2$, and $1$ otherwise, as for the shear
+(Proposition~\ref{prop:scalar}).
+
+\lookahead Whether $\gm(\mu)=\am(\mu)$ for every eigenvalue turns out to decide
+whether $\mt{A}$ can be \emph{diagonalized}, the subject of Part~2.
+
+%==============================================================================
+\section{The spectrum, the trace and the determinant}
+%==============================================================================
+\begin{defn}[Spectrum and spectral radius]
+The \textbf{spectrum} of $\mt{A}\in\R^{n\times n}$, written $\sigma(\mt{A})$, is
+the set of all its eigenvalues, complex ones included. The \textbf{spectral
+radius} of $\mt{A}$ is the largest absolute value of an eigenvalue:
+\[
+  \rho(\mt{A})=\max\{\,|\lambda|:\ \lambda\in\sigma(\mt{A})\,\}.
+\]
+For a complex eigenvalue $\lambda=a+bi$, the absolute value is
+$|\lambda|=\sqrt{a^{2}+b^{2}}$.
+\end{defn}
+
+\noindent The spectrum is a set, so each eigenvalue appears in it once,
+whatever its multiplicity. It is never empty, and it has at most $n$ elements
+(\S3.3).
+
+\begin{ex}\leavevmode
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item $\sigma\bigl(\smat{4&1\\2&3}\bigr)=\{2,5\}$ and $\rho=5$.
+  \item $\sigma(3\mt{I}_2)=\{3\}$ and $\rho=3$.
+  \item For the $3\times3$ matrix of Example~\ref{ex:tri3}, $\sigma=\{4,-1\}$ and $\rho=4$.
+  \item $\sigma(\diagop(1,-7))=\{1,-7\}$ and $\rho=7$. A negative eigenvalue can
+        give the spectral radius.
+  \item $\sigma(\mt{R}_{\pi/2})=\{i,-i\}$ and $\rho=1$, since $|i|=|-i|=1$.
+\end{itemize}
+\end{ex}
+
+\begin{thm}\label{thm:dettr}
+Let $\lambda_1,\dots,\lambda_n$ be the eigenvalues of $\mt{A}\in\R^{n\times n}$,
+complex ones included, each listed as many times as its algebraic multiplicity
+(by the fundamental theorem of algebra there are exactly $n$ of them). Then
+\[
+  \det(\mt{A})=\lambda_1\lambda_2\cdots\lambda_n,
+  \qquad
+  \tr(\mt{A})=\lambda_1+\lambda_2+\cdots+\lambda_n .
+\]
+\end{thm}
+
+\noindent We will not prove this in general in this course. Two cases are
+already proved. The case $n=2$ is Corollary~\ref{cor:sumprod}. For a triangular
+matrix the $\lambda_k$ are the diagonal entries (Theorem~\ref{thm:triangular}),
+so their product is $\det(\mt{A})$ by Theorem~39.1 of the matrix unit, and their
+sum is $\tr(\mt{A})$ by definition.
+
+The multiplicities matter. For $3\mt{I}_2$ the spectrum is just $\{3\}$, but
+$\det(3\mt{I}_2)=9=3\cdot3$ and $\tr(3\mt{I}_2)=6=3+3$. The eigenvalue $3$ has to be
+counted twice.
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+$\mt{A}$ & $\lambda_1,\dots,\lambda_n$ & $\lambda_1\cdots\lambda_n$ & $\det(\mt{A})$
+  & $\lambda_1+\cdots+\lambda_n$ & $\tr(\mt{A})$ \\
+\midrule
+$\smat{4&1\\2&3}$ & $5,\ 2$ & $10$ & $10$ & $7$ & $7$ \\
+$3\mt{I}_2$ & $3,\ 3$ & $9$ & $9$ & $6$ & $6$ \\
+$\smat{1&1\\0&1}$ & $1,\ 1$ & $1$ & $1$ & $2$ & $2$ \\
+$\smat{4&1&-2\\0&4&5\\0&0&-1}$ & $4,\ 4,\ -1$ & $-16$ & $-16$ & $7$ & $7$ \\
+$\mt{R}_{\pi/2}$ & $i,\ -i$ & $1$ & $1$ & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+One consequence was already proved directly in \S2.3(a): $\det(\mt{A})=0$
+exactly when some eigenvalue is $0$. So $\mt{A}$ is invertible exactly when
+$0\notin\sigma(\mt{A})$.
+
+%==============================================================================
+\section{Larger matrices: no formula, but good algorithms}
+%==============================================================================
+
+%------------------------------------------------------------------------------
+\subsection{Formulas for roots}
+%------------------------------------------------------------------------------
+Section~4 found the eigenvalues of \emph{every} $2\times2$ matrix with one
+formula. That works because $\chi_{\mt{A}}$ is quadratic, and the quadratic
+formula solves every quadratic. For an $n\times n$ matrix, $\chi_{\mt{A}}$ has
+degree $n$. Formulas of the same kind exist for degrees $3$ and $4$ (Cardano's
+formula for cubics and Ferrari's for quartics, both from the 1500s), but they
+are too long to be useful by hand. At degree $5$ they stop existing.
+
+\begin{thm}[Abel--Ruffini]
+For every $n\ge5$, there is no general formula that produces the roots of every
+polynomial of degree $n$ from its coefficients using only addition,
+subtraction, multiplication, division and $k$-th roots.
+\end{thm}
+
+\noindent Three remarks on what this says.
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Impossible, not hard.} Nobody failed to find such a formula; it
+        is proved that none can exist. The proof (Ruffini, 1799; Abel, 1824)
+        uses \emph{Galois theory}, a part of abstract algebra far beyond this
+        course. We state the theorem without proof.
+  \item \textbf{General.} Particular polynomials can still be solved this way:
+        $\lambda^{5}-2=0$ has the root $\sqrt[5]{2}$. What fails is a single
+        formula that works for all of them.
+  \item \textbf{The roots exist.} By the fundamental theorem of algebra, every
+        polynomial of degree $5$ has $5$ complex roots, counted with
+        multiplicity. In general they just cannot be written down by such a
+        formula.
+\end{itemize}
+
+%------------------------------------------------------------------------------
+\subsection{What this means for eigenvalues}
+%------------------------------------------------------------------------------
+Every polynomial with leading term $\lambda^{n}$ is the characteristic polynomial
+of some $n\times n$ matrix. For $n=5$, the \textbf{companion matrix}
+\[
+  \mt{C}=\begin{bmatrix}
+    0&0&0&0&-c_0\\
+    1&0&0&0&-c_1\\
+    0&1&0&0&-c_2\\
+    0&0&1&0&-c_3\\
+    0&0&0&1&-c_4
+  \end{bmatrix}
+  \quad\text{has}\quad
+  \chi_{\mt{C}}(\lambda)=\lambda^{5}+c_4\lambda^{4}+c_3\lambda^{3}+c_2\lambda^{2}+c_1\lambda+c_0 .
+\]
+This can be checked by Laplace expansion; we omit the check. The $2\times2$
+version is quick to check with \S4.1. The matrix
+$\mt{C}=\smat{0&-c_0\\1&-c_1}$ has $\tr(\mt{C})=-c_1$ and $\det(\mt{C})=c_0$, so
+$\chi_{\mt{C}}(\lambda)=\lambda^{2}+c_1\lambda+c_0$.
+
+Now suppose there were a formula giving the eigenvalues of every $5\times5$
+matrix from its entries, using only $+,-,\times,\div$ and $k$-th roots. Applied
+to $\mt{C}$, whose entries are the coefficients, it would give the roots of
+every degree-$5$ polynomial from its coefficients. The Abel--Ruffini theorem
+says no such formula exists. The same argument works for every $n\ge5$. So the
+eigenvalues of $5\times5$ and larger matrices cannot, in general, be computed by
+a formula.
+
+%------------------------------------------------------------------------------
+\subsection{How eigenvalues are computed}
+%------------------------------------------------------------------------------
+Having no formula does not mean the eigenvalues cannot be computed. Applied
+mathematicians and scientists routinely compute the eigenvalues of matrices
+with hundreds or thousands of rows, quickly and accurately. When only a few
+eigenvalues are needed, they handle matrices that are far larger still. The
+trick is to give up on an exact, closed-form answer and compute
+\emph{iteratively}: produce a sequence of approximations that converges to the
+eigenvalues, and stop once it is accurate enough. In practice, that means
+accurate to the full precision of the computer's arithmetic.
+
+\lookahead If time permits, a later lecture presents the simplest such method,
+the \emph{power method}. It multiplies a vector by $\mt{A}$ over and over, and it
+approximates the eigenvalue of largest absolute value (whose absolute value is
+$\rho(\mt{A})$) when exactly one eigenvalue has that largest absolute value.
+
+%------------------------------------------------------------------------------
+\subsection{Why it matters}
+%------------------------------------------------------------------------------
+Eigenvalues, and the techniques for computing them, are among the most
+sought-after quantities in computational mathematics, the natural sciences and
+data science. The frequencies at which a bridge or a building vibrates come
+from eigenvalues. The energy levels of an atom are eigenvalues. Google's
+original PageRank score of web pages is an eigenvector, computed by the power
+method. Spectral clustering groups data by running $k$-means (computational
+unit, Part~3) on eigenvectors. The instructor's own research in applied
+mathematics has needed them in machine learning, in biophysics, and in natural
+language processing and clustering.
+
+\end{document}
