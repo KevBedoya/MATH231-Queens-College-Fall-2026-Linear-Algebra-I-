@@ -19,6 +19,9 @@ Midterm 1 covers the material through **Thursday, October 1** — see
 
 ## Homework out now
 
+- [**Homework 5 — Systems, Determinants, QR, Derivatives and Eigenvalues**](homework/MATH231_homework_5.pdf)
+  — due **Sunday, December 20, 2026, 11:59 PM**. Please try to finish it before
+  the final exam on Thursday, December 17.
 - [**Homework 4 — Transformations, Determinants, Systems and Least Squares**](homework/MATH231_homework_4.pdf)
   — due **Sunday, November 29, 2026, 11:59 PM**
 - [**Homework 3 — Matrices and Matrix Multiplication**](homework/MATH231_homework_3.pdf)
