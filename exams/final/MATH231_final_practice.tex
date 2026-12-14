@@ -1,0 +1,925 @@
+%==============================================================================
+%  MATH 231 -- Linear Algebra I (Queens College, Fall 2026)
+%  FINAL EXAM, PRACTICE EXAM
+%
+%  STATUS: first draft (2026-12-12), awaiting the instructor's review.
+%  Revised 2026-12-14 (instructor): every eigenvalue question was replaced
+%  by linear-system questions: Q1(v), Q8, Q9 and Q13 are new.
+%  The final is Thu 2026-12-17, 11:00 AM-1:00 PM, Kiely Hall 326.
+%  A practice exam, so it is TRACKED (like the Midterm 1 and Midterm 2
+%  practice exams); the real final will be gitignored when it is written.
+%  NOTE: the answer key lives in this file (switched off), so the .tex shows
+%  the answers to anyone who reads the source.  If the source goes public
+%  before the key should, strip the \sol / \yn[ / \blank[ / \correct
+%  arguments or keep this file out of the commit.
+%
+%  SCOPE: cumulative through the matrix unit (Parts 1-11) and vector
+%  calculus.  The first draft (2026-12-12) went up to the eigenvalues and
+%  eigenvectors of a 2 x 2 matrix; on 2026-12-14 the instructor asked for
+%  every eigen question to be replaced by linear-system questions (or simple
+%  vector proofs), so NO eigenvalues remain.  Map:
+%     vector unit (Parts 1-5)           Q1(i)-(ii), Q2, Q10, Q11
+%     vector calculus (Parts 1-2)       Q3
+%     matrix unit, Parts 2-8            Q1(ii)-(iii), Q1(v), Q4, Q5, Q8, Q9,
+%                                       Q11, Q12, Q13
+%     matrix unit, Parts 9-10           Q1(iv), Q5(v), Q6
+%     matrix unit, Part 11 (QR)         Q7
+%  Linear systems now run through Q1(v), Q4 (square, unique), Q5 (det and
+%  Cramer), Q6 (least squares), Q8 (two free variables), Q9 (none, one or
+%  infinitely many) and Q13 (the shape of a solution set).
+%  Parts 9-11 and vector calculus Part 2 (Hessian) are on Homework 5, so they
+%  are treated as taught; QR (Q7) and the Hessian (Q3(v)) are the items to
+%  confirm with the instructor.
+%
+%  FORMAT.  The real Midterm 2's format (exams/midterm2/MATH231_midterm_2.tex,
+%  whose preamble is copied here whole, and the Midterm 2 rulings in
+%  logistics/exam_formatting_agent_log.md): a cover with the name line, the
+%  one instruction "Box all final answers in the computational questions"
+%  and the grading table; a running header on every later page; no
+%  dot-product line; questions numbered straight through, headings
+%  "Question N." with the points at the right and NO titles; the question
+%  type is never printed; multiple choice (Q1, all on one page), then
+%  computation (Q2-Q9), then proofs (Q10-Q13), each proof on its own page;
+%  generous space.  120 points, graded out of 100.
+%  Unlike the Midterm 2 practice exam (no cover table, no points), this one
+%  follows the real Midterm 2, as the instructor asked (2026-12-12).
+%
+%  NOT RECYCLED.  New numbers throughout: the line-fit data differ from the
+%  Midterm 2 practice exam's (0,1),(1,1),(2,2),(3,4); Q7's A differs from
+%  HW5 B.1 and the Part 11 examples; Q8's 3 x 4 system differs from the
+%  Part 8 example (Sec. 43.3), HW4 and Midterm 2's 4 x 4 rank-3 system.
+%  Close relatives: Q5 (det as a function of k) ~ HW5 A.3; Q9 (conditions
+%  on h, k) ~ HW5 A.2(iv) (conditions on b); Q11 ~ Midterm 1 Q12 (plane is
+%  a subspace); Q13(i)-(ii) is Matrix Part 6, Sec. 31.6 written as a proof
+%  (the fact is stated in HW4's preamble and on the Midterm 2 cheat sheet).
+%
+%  POINTS (Claude, 2026-12-12, by effort, as on Midterm 2).  The one list:
+%  the cover table, the headings and the margin marks all come from it.
+%     Q1    15 = 3,3,3,3,3        multiple choice
+%     Q2    10 = 1,1,1,1,2,2,2    vectors in R^3
+%     Q3     9 = 2,1,2,2,2        gradient, directional derivative, Hessian
+%     Q4    11 = 4,3,2,1,1        3 x 3 system with a row swap
+%     Q5    11 = 3,1,3,2,2        det(A_k), dependence, rank, Cramer
+%     Q6    10 = 2,3,3,2          least-squares line
+%     Q7     8 = 2,3,3            Gram-Schmidt and QR
+%     Q8    12 = 4,2,3,2,1        3 x 4 system, two free variables
+%     Q9     8 = 3,3,2            system with parameters h, k
+%     Q10    6 = 3,2,1            polarization identity
+%     Q11    6 = 1,2,2,1          null[A] is a subspace
+%     Q12    6 = 3,3              det(A^-1), det(Q)
+%     Q13    8 = 3,3,2            solutions = x_p + null[A]
+%  Multiple choice 15, computation 79, proofs 26: 120.
+%
+%  ANSWERS (all checked in exact arithmetic):
+%   Q1  (i) a,b,d,e,g  (ii) a,e,f,g  (iii) a,c,e,f,g  (iv) b,d,e,f,g
+%       (v) a,c,f,g
+%   Q2  u = [2,1,2]^T, v = [1,1,0]^T: u^T v = 3; ||u|| 2/1/inf = 3/5/2;
+%       cos = 1/sqrt2, theta = pi/4; proj = [3/2,3/2,0]^T;
+%       w = [1/2,-1/2,2]^T, w^T v = 0.
+%   Q3  f = x^3 - 3xy^2: grad = [3x^2-3y^2, -6xy]^T; at (2,1) [9,-12]^T,
+%       norm 15; u* = [3/5,-4/5]^T, rate 15; D_u for [4/5,3/5]^T is 0;
+%       H = [6x -6y; -6y -6x], at (2,1) [12 -6; -6 -12].
+%   Q4  rho2 - 2rho1, rho3 + rho1, rho2 <-> rho3: U = [1 2 -1; 0 3 1; 0 0 3],
+%       b~ = [-3,-1,6]^T; x = [1,-1,2]^T; det A = -9; Yes, Yes.
+%   Q5  det A_k = 3k + 9; k* = -3; -2v1 + v2 - v3 = 0 (any multiple);
+%       rank 2, nullity 1; k = 0, b = [0,0,3]^T: x2 = -9/9 = -1
+%       (x = [2,-1,1]^T).
+%   Q6  data (0,1),(1,4),(2,5),(3,4): A^T A = [4 6; 6 14], A^T b = [14,26]^T;
+%       c0 = 2, c1 = 1, y = 2 + t; r = [-1,1,1,-1]^T, A^T r = 0.
+%   Q7  A = [2 5; 1 4; 2 2]: q1 = [2,1,2]^T/3, r12 = 6, w2 = [1,2,-2]^T,
+%       q2 = [1,2,-2]^T/3; R = [3 6; 0 3].
+%   Q8  [A|b] -> [1 2 1 -1 | 1; 0 1 2 2 | 1; 0 0 0 0 | 0]; pivot x1, x2,
+%       free x3, x4; x = [-1,1,0,0]^T + s[3,-2,1,0]^T + t[5,-2,0,1]^T;
+%       rank 2, nullity 2; No ([0,0,1]^T: b1 - b2 + b3 = 1, not 0).
+%   Q9  -> [1 1 2 | 2; 0 1 -1 | 1; 0 0 h+4 | k]; one: h != -4; none:
+%       h = -4, k != 0; infinitely many: h = -4, k = 0, with
+%       x = [1,1,0]^T + t[-3,1,1]^T.
+%   Q10 expand (u+v)^T(u+v); difference 4u^T v; equal norms => u^T v = 0.
+%   Q11 A0 = 0; A(x+y) = Ax + Ay; A(cx) = cAx; (iv) No: 0 is not in it.
+%   Q12 det(A)det(A^-1) = det(I) = 1; det(Q)^2 = 1.
+%   Q13 A(x_p + z) = b + 0; A(y - x_p) = b - b = 0; y - x_p in {0}.
+%
+%  \contd prints the current question number, so moving a question needs no
+%  renumbering by hand.  \sol ends with \ignorespaces (Midterm 2 fix).
+%
+%  Compile with tectonic.  The solutions build is
+%  MATH231_final_practice_solutions.tex (\def\solutionsmode{1}, \input).
+%==============================================================================
+
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{colortbl}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+%---------------------------------------------------------------- solutions --
+% The answer key lives in this file, switched off.  The wrapper
+% MATH231_final_practice_solutions.tex defines \solutionsmode as 1 and \inputs this
+% file, which turns on every \sol box, red circle and red blank answer.  Off,
+% they all print nothing, so the student exam is unchanged.
+\providecommand{\solutionsmode}{0}
+\newif\ifsolutions
+\if1\solutionsmode\solutionstrue\fi
+
+% \sol{...}: a red-framed solution laid over the blank space below a part.  It
+% has zero height, so it moves nothing: the solutions PDF breaks pages exactly
+% like the exam.  Keep each solution shorter than the space it sits in.
+% \ignorespaces swallows the line end after the closing brace: without it,
+% the switched-off \sol left a stray space that pushed an empty line into
+% Q2(ii) and Q3(ii) (found by the md5 check, 2026-12-01).
+\makeatletter
+\newcommand{\sol}[1]{\ifsolutions\par\nointerlineskip
+  \moveright\@totalleftmargin\vbox to 0pt{\hsize=\linewidth\vskip 3pt
+    \noindent\fcolorbox{red}{white}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+      {\color{red}\small\setlength{\parskip}{3pt}#1}}\par\vss}\fi\ignorespaces}
+
+% A red ring around an answer to circle, drawn as an overlay so it takes no
+% space.  \lab{a} prints the option label (a), ringed when "a" is in \correct.
+\newcommand{\solcirc}[1]{\tikz[baseline=(sc.base)]{\node[inner sep=0pt](sc){#1};
+  \draw[red,thick,overlay,rounded corners=3pt]
+    ([shift={(-2.5pt,-2.5pt)}]sc.south west) rectangle
+    ([shift={(2.5pt,2.5pt)}]sc.north east);}}
+\newcommand{\solmark}[1]{\ifsolutions\solcirc{#1}\else#1\fi}
+\newcommand{\correct}{}
+\newcommand{\lab}[1]{\ifsolutions
+  \edef\lab@tmp{\noexpand\in@{#1}{\correct}}\lab@tmp
+  \ifin@\solcirc{(#1)}\else(#1)\fi
+  \else(#1)\fi}
+\makeatother
+
+%------------------------------------------------------------------ style ----
+% A running header on every page but the cover (\maketitle gives the cover the
+% plain style: a page number and no header).  It sits in the top margin, so
+% it moves nothing on the page.
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small\sffamily MATH 231 -- Linear Algebra I (Fall 2026)
+  \quad|\quad Final Exam Practice\ifsolutions\ \textcolor{red}{Solutions}\fi{} \quad|\quad Kevin Bedoya}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Sections are unnumbered in print: questions are numbered straight
+% through, so a section only names the kind of question.
+\titleformat{\section}{\large\bfseries\sffamily\color{RoyalBlue}}{}{0em}{}
+\titlespacing*{\section}{0pt}{0pt}{7pt}
+
+% Keeps long inline formulas from pushing a line into the margin.
+\setlength{\emergencystretch}{3em}
+
+% The question heading is a line of its own, so that part (a) -- or the opening
+% sentence -- always starts below it.  Same environment as the practice exams,
+% but numbered through the whole exam rather than by part.
+\makeatletter
+\newcounter{prob}
+% Usage: \begin{prob}{points}.  The points print at the right end of
+% the heading line.
+\newenvironment{prob}[2][]
+  {\par\addvspace{12pt plus 4pt minus 4pt}%
+   \needspace{4\baselineskip}%
+   \refstepcounter{prob}%
+   \noindent\textbf{Question~\theprob}%
+   \if\relax\detokenize{#1}\relax\else\ (#1)\fi\textbf{.}%
+   \hfill{\sffamily #2~points}%
+   \par\nobreak\@afterindentfalse\@afterheading}
+  {\par}
+\makeatother
+
+\newcommand{\hint}[1]{\par\smallskip\noindent
+  {\small\sffamily\textcolor{RoyalBlue}{\textbf{Hint.}}\ #1}\par\smallskip}
+
+% A question that runs onto a second page continues under this line.
+\newcommand{\contd}{\newpage\noindent
+  {\small\sffamily\color{gray}Question~\theprob, continued}\par\medskip}
+
+% Yes or no: the question on the left, the two words to circle on the right of
+% its first line.
+% The optional argument, Y or N, is the answer; the solutions build circles it.
+\newcommand{\yn}[2][]{\parbox[t]{\dimexpr\linewidth-7em}{#2}%
+  \hfill\textsf{\textbf{\ynopt{Y}{#1}{Yes}}\qquad\textbf{\ynopt{N}{#1}{No}}}}
+\newcommand{\ynopt}[3]{\ifsolutions\def\ynA{#1}\def\ynB{#2}%
+  \ifx\ynA\ynB\solcirc{#3}\else#3\fi\else#3\fi}
+
+% Grading table cells: the most a part is worth, small and grey in the corner,
+% and a grey cell for a part that does not exist.
+\newcommand{\pt}[1]{{\footnotesize\color{gray}/\,#1}}
+\newcommand{\nopart}{\cellcolor{gray!18}}
+
+% A part's points, placed in the right margin beside the part's first line.
+% Use it first thing after \item.  \@totalleftmargin is how far the part's
+% text is indented from the left edge of the text block (also inside a
+% minipage that starts at that edge).  The page's text width is saved once,
+% because a minipage resets \textwidth to its own width.
+\newlength{\pagetextwidth}
+\setlength{\pagetextwidth}{\textwidth}
+\makeatletter
+\newcommand{\pp}[1]{\leavevmode\rlap{\hspace{\dimexpr\pagetextwidth-\@totalleftmargin+10pt\relax}%
+  {\footnotesize\sffamily[#1]}}\ignorespaces}
+\makeatother
+
+% A line to write an answer on.  The optional argument is its answer, printed
+% in red on the line in the solutions build only.
+\newcommand{\blank}[2][]{\ifsolutions\if\relax\detokenize{#1}\relax\else
+  \makebox[0pt][l]{\hspace{4pt}\raisebox{3pt}{\color{red}#1}}\fi\fi
+  \rule[-2pt]{#2}{0.4pt}}
+
+% shaded call-out box.  The body is collected into a savebox first, because
+% \colorbox needs its whole argument at once.
+\definecolor{softbg}{HTML}{F2F6FA}
+\newsavebox{\qcbox}
+\newenvironment{callout}[1]
+  {\par\medskip\needspace{5\baselineskip}%
+   \begin{lrbox}{\qcbox}%
+   \begin{minipage}{\dimexpr\textwidth-2\fboxsep-4pt}%
+   \setlength{\parskip}{0.4em}%
+   \textbf{\sffamily\color{RoyalBlue}#1}\par}
+  {\end{minipage}\end{lrbox}%
+   \begin{center}\colorbox{softbg}{\usebox{\qcbox}}\end{center}\medskip}
+
+% list styles used throughout
+\newlist{parts}{enumerate}{1}
+\setlist[parts]{leftmargin=2.6em,label=\textbf{(\alph*)},itemsep=0pt,
+                topsep=6pt}
+\newlist{romparts}{enumerate}{1}
+\setlist[romparts]{leftmargin=2.6em,label=\textbf{(\roman*)},itemsep=0pt,
+                   topsep=6pt}
+
+% Multiple choice: long options one per line, short ones three to a row.
+\newlist{opts}{enumerate}{1}
+\setlist[opts]{leftmargin=*,label=(\alph*),itemsep=2pt,topsep=4pt}
+\newcommand{\threech}[5]{\par\smallskip\noindent
+  \begin{tabular}{@{}*{3}{>{\raggedright\arraybackslash}p{0.3\linewidth}}@{}}
+  \lab{a}\ #1 & \lab{b}\ #2 & \lab{c}\ #3 \\[4pt]
+  \lab{d}\ #4 & \lab{e}\ #5 &
+  \end{tabular}\par}
+
+% Marks a stretch of the exam that has not been written yet.  Remove every use
+% before printing.
+\newcommand{\todo}[1]{\par\medskip\noindent
+  {\sffamily\color{BrickRed}\textbf{To be written.}\ #1}\par\medskip}
+
+%------------------------------------------------------------- tikz helpers --
+% Same arrow and axis styles as the vector-unit lectures.
+\tikzset{
+  vecarr/.style   = {-{Stealth[length=2.6mm,width=2.0mm]},very thick},
+  axisline/.style = {->,gray!75,thin}
+}
+% \baxes{xmin}{xmax}{ymin}{ymax}: bare axes, no grid
+\newcommand{\baxes}[4]{%
+  \draw[axisline] (#1,0) -- (#2,0);
+  \draw[axisline] (0,#3) -- (0,#4);
+}
+% \emptymat{rows}{cols}{x0}{label}: an empty bracketed grid of answer boxes,
+% top edge at y = 0, left bracket at x = x0, label centred above.  Columns are
+% 1.2 cm apart and rows 0.85 cm apart.
+\newcommand{\emptymat}[4]{%
+  \foreach \mi in {1,...,#1}{\foreach \mj in {1,...,#2}{%
+    \draw[gray!70] ({#3+(\mj-1)*1.2+0.12},{-(\mi-1)*0.85-0.1})
+      rectangle ++(0.96,-0.65);}}%
+  \draw[thick] ({#3+0.15},0.02) -- (#3,0.02) -- (#3,{-#1*0.85-0.02})
+    -- ({#3+0.15},{-#1*0.85-0.02});
+  \draw[thick] ({#3+#2*1.2-0.15},0.02) -- ({#3+#2*1.2},0.02)
+    -- ({#3+#2*1.2},{-#1*0.85-0.02}) -- ({#3+#2*1.2-0.15},{-#1*0.85-0.02});
+  \node at ({#3+#2*0.6},0.4) {#4};}
+% \matentry{x0}{row}{col}{value}: a value centred in that cell of the grid
+% whose left bracket is at x0 (used for the answers in the solutions build).
+\newcommand{\matentry}[4]{\node at ({#1+(#3-1)*1.2+0.6},{-(#2-1)*0.85-0.425}) {#4};}
+
+%--------------------------------------------------------------- notation ----
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\vc}[1]{\mathbf{#1}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\Norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\proj}[2]{\operatorname{proj}_{#1}(#2)}
+\newcommand{\comp}[2]{\operatorname{comp}_{#1}(#2)}
+\DeclareMathOperator{\spanop}{span}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\conj}[1]{\overline{#1}}
+\newcommand{\Rez}{\operatorname{Re}}
+\newcommand{\Imz}{\operatorname{Im}}
+\newcommand{\grad}{\nabla}
+
+% Matrix notation, as in the matrix-unit lectures, Midterm 2
+% and the cheat sheet.
+\newcommand{\mt}[1]{\mathbf{#1}}
+\newcommand{\T}{^{\mathsf{T}}}
+\newcommand{\cv}[1]{[\,#1\,]\T}            % a column written across the line
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\uv}[1]{\hat{\vc{#1}}}
+\newcommand{\xh}{\hat{\vc{x}}}
+\newcommand{\smat}[1]{\left[\begin{smallmatrix}#1\end{smallmatrix}\right]}
+\newcommand{\colsp}[1]{\operatorname{col}[#1]}
+\newcommand{\rowsp}[1]{\operatorname{row}[#1]}
+\newcommand{\nullsp}[1]{\operatorname{null}[#1]}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diagop}{diag}
+\DeclareMathOperator{\adj}{adj}
+
+
+% Partial derivatives (Question 3).
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\pdd}[3]{\frac{\partial^{2} #1}{\partial #2\,\partial #3}}
+
+\title{\vspace{-1.2cm}\textbf{\sffamily MATH 231 -- Linear Algebra I (Fall 2026)}\\[4pt]
+       {\large\sffamily Final Exam \textbullet\ Practice Exam\ifsolutions\ \textbullet\ \textcolor{red}{Solutions}\fi}\\[2pt]
+       {\normalsize\sffamily Kiely Hall 326 \textbullet\
+        Instructor: Kevin Bedoya}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.4cm}
+
+\begin{center}
+\large\sffamily Full name: \rule{6.5cm}{0.4pt}\hspace{1cm}%
+CUNY ID: \rule{3.8cm}{0.4pt}
+\end{center}
+
+% The one instruction on the cover, as on Midterm 2.
+\begin{center}
+\sffamily\bfseries Box all final answers in the computational questions.
+\end{center}
+\vspace{-0.2cm}
+
+% Grading table: one row per question, one column per part (Question 2 has
+% seven parts).  The points come from the one list in the header comment.
+\begin{center}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{|>{\centering\arraybackslash}m{1.0cm}|*{7}{>{\raggedleft\arraybackslash}m{1.55cm}|}>{\raggedleft\arraybackslash}m{1.5cm}|}
+\hline
+\rule{0pt}{0.6cm}\textbf{Q} & \centering (i) & \centering (ii) & \centering (iii) & \centering (iv) & \centering (v) & \centering (vi) & \centering (vii) & \centering\arraybackslash\textbf{Total} \\ \hline
+\rule{0pt}{0.98cm}1 & \pt{3} & \pt{3} & \pt{3} & \pt{3} & \pt{3} & \nopart & \nopart & \pt{15} \\ \hline
+\rule{0pt}{0.98cm}2 & \pt{1} & \pt{1} & \pt{1} & \pt{1} & \pt{2} & \pt{2} & \pt{2} & \pt{10} \\ \hline
+\rule{0pt}{0.98cm}3 & \pt{2} & \pt{1} & \pt{2} & \pt{2} & \pt{2} & \nopart & \nopart & \pt{9} \\ \hline
+\rule{0pt}{0.98cm}4 & \pt{4} & \pt{3} & \pt{2} & \pt{1} & \pt{1} & \nopart & \nopart & \pt{11} \\ \hline
+\rule{0pt}{0.98cm}5 & \pt{3} & \pt{1} & \pt{3} & \pt{2} & \pt{2} & \nopart & \nopart & \pt{11} \\ \hline
+\rule{0pt}{0.98cm}6 & \pt{2} & \pt{3} & \pt{3} & \pt{2} & \nopart & \nopart & \nopart & \pt{10} \\ \hline
+\rule{0pt}{0.98cm}7 & \pt{2} & \pt{3} & \pt{3} & \nopart & \nopart & \nopart & \nopart & \pt{8} \\ \hline
+\rule{0pt}{0.98cm}8 & \pt{4} & \pt{2} & \pt{3} & \pt{2} & \pt{1} & \nopart & \nopart & \pt{12} \\ \hline
+\rule{0pt}{0.98cm}9 & \pt{3} & \pt{3} & \pt{2} & \nopart & \nopart & \nopart & \nopart & \pt{8} \\ \hline
+\rule{0pt}{0.98cm}10 & \pt{3} & \pt{2} & \pt{1} & \nopart & \nopart & \nopart & \nopart & \pt{6} \\ \hline
+\rule{0pt}{0.98cm}11 & \pt{1} & \pt{2} & \pt{2} & \pt{1} & \nopart & \nopart & \nopart & \pt{6} \\ \hline
+\rule{0pt}{0.98cm}12 & \pt{3} & \pt{3} & \nopart & \nopart & \nopart & \nopart & \nopart & \pt{6} \\ \hline
+\rule{0pt}{0.98cm}13 & \pt{3} & \pt{3} & \pt{2} & \nopart & \nopart & \nopart & \nopart & \pt{8} \\ \hline
+\rule{0pt}{1.0cm}\textbf{Total} &
+  \multicolumn{7}{>{\raggedleft\arraybackslash}m{12.1cm}|}{\small The
+  exam is graded out of 100; points above 100 are extra credit.}
+  & \pt{120} \\ \hline
+\end{tabular}
+\end{center}
+
+\newpage
+
+%------------------------------------------------------------------------------
+% MULTIPLE CHOICE.  Five "circle all" parts, one per strand of the course:
+% vectors, subspaces, determinants, least squares, linear systems.  All of
+% Question 1 on one page.  In (v), b is nonzero so that (b) is false.
+\begin{prob}{15}
+\begin{romparts}
+  \item \pp{3} \def\correct{abdeg}Let $\vc{u},\vc{v}\in\R^{n}$ be nonzero.
+        Circle all that must be true:
+        \par\smallskip\noindent
+        \begin{tabular}{@{}*{2}{>{\raggedright\arraybackslash}p{0.46\linewidth}}@{}}
+        \lab{a}\ $\lvert\vc{u}\T\vc{v}\rvert\le\norm{\vc{u}}_2\norm{\vc{v}}_2$ &
+        \lab{b}\ $\norm{\vc{u}+\vc{v}}_2\le\norm{\vc{u}}_2+\norm{\vc{v}}_2$ \\[4pt]
+        \lab{c}\ $\norm{\vc{u}}_2\le\norm{\vc{u}}_\infty$ &
+        \lab{d}\ $\cos(2\vc{u},\vc{v})=\cos(\vc{u},\vc{v})$ \\[4pt]
+        \lab{e}\ $\proj{\vc{v}}{\vc{u}}$ is a scalar multiple of $\vc{v}$ &
+        \lab{f}\ $\vc{u}-\proj{\vc{v}}{\vc{u}}$ is orthogonal to $\vc{u}$ \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{g}\ If $\vc{u}\T\vc{v}=0$, then $\vc{u}$
+          and $\vc{v}$ are linearly independent}
+        \end{tabular}
+        \vspace{0.4cm}
+  \item \pp{3} \def\correct{aefg}Write $\vc{x}=\cv{x_1,\ x_2,\ x_3}$. Circle every
+        set that is a subspace of $\R^{3}$:
+        \par\smallskip\noindent
+        \begin{tabular}{@{}*{2}{>{\raggedright\arraybackslash}p{0.46\linewidth}}@{}}
+        \lab{a}\ $\{\vc{x}\in\R^{3}:x_1+x_2+x_3=0\}$ &
+        \lab{b}\ $\{\vc{x}\in\R^{3}:x_1+x_2+x_3=1\}$ \\[4pt]
+        \lab{c}\ $\{\vc{x}\in\R^{3}:x_1x_2=0\}$ &
+        \lab{d}\ $\{\vc{x}\in\R^{3}:\norm{\vc{x}}_2\le1\}$ \\[4pt]
+        \lab{e}\ $\nullsp{\mt{A}}$, for any $\mt{A}\in\R^{2\times3}$ &
+        \lab{f}\ $\colsp{\mt{B}}$, for any $\mt{B}\in\R^{3\times2}$ \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{g}\ $\spanop\{\vc{u},\vc{v}\}$, for any
+          $\vc{u},\vc{v}\in\R^{3}$}
+        \end{tabular}
+        \vspace{0.4cm}
+  \item \pp{3} \def\correct{acefg}Let $\mt{A},\mt{B}\in\R^{n\times n}$ with
+        $n\ge2$, and let $c\in\R$. Circle all that must be true:
+        \par\smallskip\noindent
+        \begin{tabular}{@{}*{2}{>{\raggedright\arraybackslash}p{0.46\linewidth}}@{}}
+        \lab{a}\ $\det(\mt{A}\mt{B})=\det(\mt{A})\det(\mt{B})$ &
+        \lab{b}\ $\det(\mt{A}+\mt{B})=\det(\mt{A})+\det(\mt{B})$ \\[4pt]
+        \lab{c}\ $\det(\mt{A}\T)=\det(\mt{A})$ &
+        \lab{d}\ $\det(c\mt{A})=c\det(\mt{A})$ \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{e}\ Swapping two rows of $\mt{A}$
+          multiplies $\det(\mt{A})$ by $-1$} \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{f}\ Adding a multiple of one row of
+          $\mt{A}$ to another row does not change $\det(\mt{A})$} \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{g}\ If $\det(\mt{A})=0$, then
+          $\mt{A}\vc{x}=\vc{0}$ for some nonzero $\vc{x}\in\R^{n}$}
+        \end{tabular}
+        \vspace{0.4cm}
+  \item \pp{3} \def\correct{bdefg}Let $\mt{A}\in\R^{m\times n}$ with $m>n$ and
+        $\rank(\mt{A})=n$, let $\vc{b}\in\R^{m}$, and let $\xh$ be a
+        least-squares solution of $\mt{A}\vc{x}=\vc{b}$. Circle all that must
+        be true:
+        \par\smallskip\noindent
+        \begin{tabular}{@{}*{2}{>{\raggedright\arraybackslash}p{0.46\linewidth}}@{}}
+        \lab{a}\ $\mt{A}\vc{x}=\vc{b}$ has a solution &
+        \lab{b}\ $\mt{A}\T\mt{A}$ is invertible \\[4pt]
+        \lab{c}\ $\mt{A}\mt{A}\T$ is invertible &
+        \lab{d}\ $\mt{A}\T\mt{A}$ is symmetric \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{e}\ The normal equations
+          $\mt{A}\T\mt{A}\xh=\mt{A}\T\vc{b}$ have exactly one solution} \\[4pt]
+        \lab{f}\ $\mt{A}\T(\vc{b}-\mt{A}\xh)=\vc{0}$ &
+        \lab{g}\ If $\vc{b}\in\colsp{\mt{A}}$, then $\mt{A}\xh=\vc{b}$
+        \end{tabular}
+        \vspace{0.4cm}
+  \item \pp{3} \def\correct{acfg}Let $\mt{A}\in\R^{m\times n}$, and let
+        $\vc{b}\in\R^{m}$ be nonzero. Circle all that must be true about the
+        system $\mt{A}\vc{x}=\vc{b}$:
+        \par\smallskip\noindent
+        \begin{tabular}{@{}*{2}{>{\raggedright\arraybackslash}p{0.46\linewidth}}@{}}
+        \multicolumn{2}{@{}l@{}}{\lab{a}\ If it has a solution, then
+          $\vc{b}\in\colsp{\mt{A}}$} \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{b}\ If $\vc{x}_1$ and $\vc{x}_2$ are
+          solutions, then $\vc{x}_1+\vc{x}_2$ is also a solution} \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{c}\ If it has two different solutions,
+          then it has infinitely many} \\[4pt]
+        \lab{d}\ If $m<n$, then it has a solution &
+        \lab{e}\ If $m>n$, then it has no solution \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{f}\ If a row-echelon form of
+          $[\,\mt{A}\mid\vc{b}\,]$ has the row $[\,0\ \cdots\ 0\mid5\,]$, then it
+          has no solution} \\[4pt]
+        \multicolumn{2}{@{}l@{}}{\lab{g}\ If $\rank(\mt{A})=n$ and it has a
+          solution, then that solution is unique}
+        \end{tabular}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% COMPUTATION (vectors in R^3).  u = [2,1,2]^T has integer norms 3, 5, 2, and
+% the angle with v = [1,1,0]^T is pi/4.
+\newpage
+\begin{prob}{10}
+Let
+\[
+  \vc{u}=\begin{bmatrix}2\\1\\2\end{bmatrix}
+  \qquad\text{and}\qquad
+  \vc{v}=\begin{bmatrix}1\\1\\0\end{bmatrix}.
+\]
+\begin{romparts}
+  \item \pp{1} Compute $\vc{u}\T\vc{v}$.
+        \sol{$2\cdot1+1\cdot1+2\cdot0=3$.}
+        \vspace{\stretch{0.7}}
+  \item \pp{1} Compute $\norm{\vc{u}}_2$.
+        \sol{$\sqrt{4+1+4}=3$.}
+        \vspace{\stretch{0.7}}
+  \item \pp{1} Compute $\norm{\vc{u}}_1$.
+        \sol{$2+1+2=5$.}
+        \vspace{\stretch{0.7}}
+  \item \pp{1} Compute $\norm{\vc{u}}_\infty$.
+        \sol{$\max(2,1,2)=2$.}
+        \vspace{\stretch{0.7}}
+  \item \pp{2} Find the angle $\theta\in[\,0,\pi\,]$ between $\vc{u}$ and
+        $\vc{v}$.
+        \sol{$\norm{\vc{v}}_2=\sqrt2$, so $\cos\theta=\dfrac{\vc{u}\T\vc{v}}{\norm{\vc{u}}_2\norm{\vc{v}}_2}=\dfrac{3}{3\sqrt2}=\dfrac{1}{\sqrt2}$, and $\theta=\dfrac{\pi}{4}$.}
+        \vspace{\stretch{1.3}}
+  \item \pp{2} Compute $\proj{\vc{v}}{\vc{u}}$, the projection of $\vc{u}$
+        onto $\vc{v}$.
+        \sol{$\proj{\vc{v}}{\vc{u}}=\dfrac{\vc{u}\T\vc{v}}{\vc{v}\T\vc{v}}\,\vc{v}=\dfrac32\cv{1,\ 1,\ 0}=\cv{\tfrac32,\ \tfrac32,\ 0}$.}
+        \vspace{\stretch{1.3}}
+  \item \pp{2} Compute $\vc{w}=\vc{u}-\proj{\vc{v}}{\vc{u}}$. Then verify
+        that $\vc{w}$ is orthogonal to $\vc{v}$.
+        \sol{$\vc{w}=\cv{2,\ 1,\ 2}-\cv{\tfrac32,\ \tfrac32,\ 0}=\cv{\tfrac12,\ -\tfrac12,\ 2}$, and $\vc{w}\T\vc{v}=\tfrac12-\tfrac12+0=0$.}
+        \vspace{\stretch{1.3}}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% COMPUTATION (vector calculus).  f = x^3 - 3xy^2 at (2,1): the gradient
+% [9,-12]^T has norm 15, and [4/5,3/5]^T is a level direction (D_u f = 0).
+\newpage
+\begin{prob}{9}
+Let $f\colon\R^{2}\to\R$ be
+\[
+  f(x,y)=x^{3}-3xy^{2}.
+\]
+For a unit vector $\vc{u}\in\R^{2}$, the \textbf{directional derivative}
+$D_{\vc{u}}f(x,y)=\vc{u}\T\grad f(x,y)$ is the rate of change of $f$ at
+$(x,y)$ in the direction of $\vc{u}$.
+\begin{romparts}
+  \item \pp{2} Compute $\grad f(x,y)$.
+        \sol{$\grad f(x,y)=\Bigl[\,\pd{f}{x},\ \pd{f}{y}\,\Bigr]\T=\cv{3x^{2}-3y^{2},\ -6xy}$.}
+        \vspace{\stretch{1}}
+  \item \pp{1} Compute $\grad f(2,1)$.
+        \sol{$\cv{12-3,\ -12}=\cv{9,\ -12}$.}
+        \vspace{\stretch{0.7}}
+  \item \pp{2} Find the unit vector $\vc{u}^{*}$ that points in the direction
+        of steepest ascent of $f$ at $(2,1)$, and compute
+        $D_{\vc{u}^{*}}f(2,1)$.
+        \sol{$\norm{\grad f(2,1)}_2=\sqrt{81+144}=15$, so $\vc{u}^{*}=\frac{1}{15}\cv{9,\ -12}=\cv{\tfrac35,\ -\tfrac45}$, and $D_{\vc{u}^{*}}f(2,1)=\tfrac{27}{5}+\tfrac{48}{5}=15=\norm{\grad f(2,1)}_2$.}
+        \vspace{\stretch{1.2}}
+  \item \pp{2} Compute $D_{\vc{u}}f(2,1)$ for
+        $\vc{u}=\cv{\tfrac45,\ \tfrac35}$.
+        \sol{$\vc{u}\T\grad f(2,1)=\tfrac45\cdot9+\tfrac35\cdot(-12)=\tfrac{36}{5}-\tfrac{36}{5}=0$: $f$ is not changing in this direction.}
+        \vspace{\stretch{1.2}}
+  \item \pp{2} Compute the Hessian $\mt{H}_f(x,y)$, and evaluate it at
+        $(2,1)$.
+        \sol{$\mt{H}_f(x,y)=\begin{bmatrix}f_{xx}&f_{xy}\\f_{yx}&f_{yy}\end{bmatrix}=\begin{bmatrix}6x&-6y\\-6y&-6x\end{bmatrix}$ (the mixed partials agree), so $\mt{H}_f(2,1)=\begin{bmatrix}12&-6\\-6&-12\end{bmatrix}$.}
+        \vspace{\stretch{1.4}}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% COMPUTATION (3 x 3 system with a row swap).  After rho2 - 2rho1 the (2,2)
+% entry is 0, so rho2 <-> rho3 is needed.  U = [1 2 -1; 0 3 1; 0 0 3],
+% det A = -9 (one swap), x = [1,-1,2]^T.
+\newpage
+\begin{prob}{11}
+Consider the linear system
+\[
+  \begin{array}{r@{\;}c@{\;}r@{\;}c@{\;}r@{\;}c@{\;}r}
+     x_1 & + & 2x_2 & - &  x_3 & = & -3 \\
+    2x_1 & + & 4x_2 & + &  x_3 & = &  0 \\
+    -x_1 & + &  x_2 & + & 2x_3 & = &  2
+  \end{array}
+\]
+which we write as $\mt{A}\vc{x}=\vc{b}$.
+\begin{romparts}
+  \item \pp{4} Form the augmented matrix $\mt{M}=[\,\mt{A}\mid\vc{b}\,]$. Then
+        reduce $\mt{M}$ by elimination to
+        $\tilde{\mt{M}}=[\,\mt{U}\mid\tilde{\vc{b}}\,]$, where $\mt{U}$ is upper
+        triangular. (One row swap will be needed.)
+        \sol{\[\mt{M}=\left[\begin{array}{rrr|r}1&2&-1&-3\\2&4&1&0\\-1&1&2&2\end{array}\right]
+        \xrightarrow[\rho_3\gets\rho_3+\rho_1]{\rho_2\gets\rho_2-2\rho_1}
+        \left[\begin{array}{rrr|r}1&2&-1&-3\\0&0&3&6\\0&3&1&-1\end{array}\right]
+        \xrightarrow{\rho_2\leftrightarrow\rho_3}
+        \left[\begin{array}{rrr|r}1&2&-1&-3\\0&3&1&-1\\0&0&3&6\end{array}\right]=\tilde{\mt{M}}.\]
+        The $(2,2)$ pivot is $0$ after the first step, hence the swap.}
+        \vspace{6.5cm}
+  \item \pp{3} Use back substitution to solve for $\vc{x}$.
+        \sol{$3x_3=6$, so $x_3=2$; \ $3x_2+x_3=-1$, so $x_2=-1$; \ $x_1+2x_2-x_3=-3$, so $x_1=-3+2+2=1$. Hence $\vc{x}=\cv{1,\ -1,\ 2}$. (Check row 3 of the original: $-1-1+4=2$.)}
+        \vspace{\stretch{1}}
+  \item \pp{2} Use $\mt{U}$ and the number of row swaps to compute
+        $\det(\mt{A})$.
+        \sol{Adding a multiple of a row leaves $\det$ unchanged and the one swap flips its sign, so $\det(\mt{A})=-\det(\mt{U})=-(1)(3)(3)=-9$.}
+        \vspace{\stretch{0.8}}
+  \item \pp{1} \yn[Y]{Is $\mt{A}$ invertible? (circle one)}
+        \vspace{0.3cm}
+  \item \pp{1} \yn[Y]{Is $\vc{x}$ unique? (circle one)}
+        \vspace{0.3cm}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% COMPUTATION (a determinant with a parameter).  det A_k = 3k + 9 (row 1:
+% (k - 3) - 2(-k - 6)); k* = -3, where v3 = v2 - 2 v1.  For k = 0,
+% b = [0,0,3]^T = A_0 [2,-1,1]^T; Cramer: det A_2(b) = -9, det A_0 = 9.
+\newpage
+\begin{prob}{11}
+For each number $k$, let
+\[
+  \vc{v}_1=\begin{bmatrix}1\\-1\\2\end{bmatrix},\qquad
+  \vc{v}_2=\begin{bmatrix}2\\1\\1\end{bmatrix},\qquad
+  \vc{v}_3=\begin{bmatrix}0\\3\\k\end{bmatrix},
+  \qquad\text{and}\qquad
+  \mt{A}_k=\begin{bmatrix}\vc{v}_1&\vc{v}_2&\vc{v}_3\end{bmatrix}
+  =\begin{bmatrix}1&2&0\\-1&1&3\\2&1&k\end{bmatrix}.
+\]
+\begin{romparts}
+  \item \pp{3} Compute $\det(\mt{A}_k)$ as a function of $k$, by a Laplace
+        (cofactor) expansion.
+        \sol{Along row 1: $\det(\mt{A}_k)=1\cdot\det\smat{1&3\\1&k}-2\cdot\det\smat{-1&3\\2&k}+0=(k-3)-2(-k-6)=3k+9$.}
+        \vspace{\stretch{1.4}}
+  \item \pp{1} Find the one value $k^{*}$ of $k$ for which $\vc{v}_1$,
+        $\vc{v}_2$, $\vc{v}_3$ are linearly dependent.
+        \par\medskip
+        $k^{*}=$ \blank[$-3$]{3cm}
+        \vspace{\stretch{0.4}}
+  \item \pp{3} Let $k=k^{*}$. Find scalars $c_1$, $c_2$, $c_3$, not all zero,
+        such that $c_1\vc{v}_1+c_2\vc{v}_2+c_3\vc{v}_3=\vc{0}$.
+        \sol{Solve $\mt{A}_{-3}\vc{c}=\vc{0}$: row 1 gives $c_1=-2c_2$, row 2 then gives $3c_2+3c_3=0$, so $c_3=-c_2$. With $c_2=1$: $\vc{c}=\cv{-2,\ 1,\ -1}$, i.e.\ $-2\vc{v}_1+\vc{v}_2-\vc{v}_3=\vc{0}$ (check: $\vc{v}_2-2\vc{v}_1=\cv{0,\ 3,\ -3}=\vc{v}_3$). Any nonzero multiple is correct.}
+        \vspace{\stretch{1.6}}
+\end{romparts}
+\contd
+\begin{romparts}[resume]
+  \item \pp{2} Let $k=k^{*}$. Fill in the blanks:
+        \par\medskip
+        $\rank(\mt{A}_{k^{*}})=$ \blank[$2$]{2.5cm}
+        \qquad\qquad
+        $\nullity(\mt{A}_{k^{*}})=$ \blank[$1$]{2.5cm}
+        \vspace{1.5cm}
+  \item \pp{2} Let $k=0$ and $\vc{b}=\cv{0,\ 0,\ 3}$. Use Cramer's rule to
+        find $x_2$, the second entry of the solution $\vc{x}$ of
+        $\mt{A}_0\vc{x}=\vc{b}$.
+        \sol{$\det(\mt{A}_0)=9$ from (i). Replace column 2 of $\mt{A}_0$ by $\vc{b}$:
+        \[\det\begin{bmatrix}1&0&0\\-1&0&3\\2&3&0\end{bmatrix}=1\cdot(0\cdot0-3\cdot3)=-9,
+        \qquad\text{so}\qquad x_2=\frac{-9}{9}=-1.\]
+        (Indeed $\vc{x}=\cv{2,\ -1,\ 1}$.)}
+        \vspace{\stretch{1}}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% COMPUTATION (least-squares line).  Data (0,1),(1,4),(2,5),(3,4), new (the
+% Midterm 2 practice exam used (0,1),(1,1),(2,2),(3,4)).  y = 2 + t,
+% r = [-1,1,1,-1]^T.
+\newpage
+\begin{prob}{10}
+A line $y=c_0+c_1t$ is to be fitted to the four data points
+\[
+  (t,y)=(0,1),\quad(1,4),\quad(2,5),\quad(3,4).
+\]
+No line passes through all four, so we look for the least-squares line.
+\begin{romparts}
+  \item \pp{2} Write the four equations $c_0+c_1t_i=y_i$ as an overdetermined
+        system $\mt{A}\vc{x}=\vc{b}$ with $\vc{x}=\cv{c_0,\ c_1}$: give
+        $\mt{A}$ and $\vc{b}$.
+        \sol{$\mt{A}=\begin{bmatrix}1&0\\1&1\\1&2\\1&3\end{bmatrix}$, \quad $\vc{b}=\begin{bmatrix}1\\4\\5\\4\end{bmatrix}$.}
+        \vspace{\stretch{1}}
+  \item \pp{3} Compute $\mt{A}\T\mt{A}$ and $\mt{A}\T\vc{b}$.
+        \sol{$\mt{A}\T\mt{A}=\begin{bmatrix}4&6\\6&14\end{bmatrix}$, \quad $\mt{A}\T\vc{b}=\begin{bmatrix}1+4+5+4\\0+4+10+12\end{bmatrix}=\begin{bmatrix}14\\26\end{bmatrix}$.}
+        \vspace{\stretch{1.2}}
+  \item \pp{3} Solve the normal equations
+        $\mt{A}\T\mt{A}\,\xh=\mt{A}\T\vc{b}$ for $\xh=\cv{\hat c_0,\ \hat c_1}$,
+        and write down the least-squares line.
+        \sol{$4\hat c_0+6\hat c_1=14$ and $6\hat c_0+14\hat c_1=26$. $\det(\mt{A}\T\mt{A})=56-36=20$, so by Cramer's rule (or elimination) $\hat c_0=\frac{14\cdot14-6\cdot26}{20}=2$ and $\hat c_1=\frac{4\cdot26-6\cdot14}{20}=1$. The line is $y=2+t$.}
+        \vspace{\stretch{1.4}}
+  \item \pp{2} Compute the residual $\vc{r}=\vc{b}-\mt{A}\xh$, and check that
+        $\mt{A}\T\vc{r}=\vc{0}$.
+        \sol{$\mt{A}\xh=\cv{2,\ 3,\ 4,\ 5}$, so $\vc{r}=\cv{-1,\ 1,\ 1,\ -1}$. $\mt{A}\T\vc{r}=\cv{-1+1+1-1,\ 0+1+2-3}=\cv{0,\ 0}$.}
+        \vspace{\stretch{1.2}}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% COMPUTATION (Gram-Schmidt and QR).  a1 = [2,1,2]^T (norm 3),
+% a2 = 2 a1 + [1,2,-2]^T, so r12 = 6, w2 = [1,2,-2]^T, r22 = 3.
+\newpage
+\begin{prob}{8}
+Let
+\[
+  \mt{A}=\begin{bmatrix}2&5\\1&4\\2&2\end{bmatrix}
+  =\begin{bmatrix}\vc{a}_1&\vc{a}_2\end{bmatrix}.
+\]
+\begin{romparts}
+  \item \pp{2} Find $\vc{q}_1$, the unit vector in the direction of
+        $\vc{a}_1$.
+        \sol{$\norm{\vc{a}_1}_2=\sqrt{4+1+4}=3$, so $\vc{q}_1=\frac13\cv{2,\ 1,\ 2}$.}
+        \vspace{\stretch{1}}
+  \item \pp{3} Use the Gram--Schmidt process to find a unit vector
+        $\vc{q}_2$ that is orthogonal to $\vc{q}_1$, with
+        $\spanop\{\vc{q}_1,\vc{q}_2\}=\spanop\{\vc{a}_1,\vc{a}_2\}$.
+        \sol{$\vc{q}_1\T\vc{a}_2=\frac13(10+4+4)=6$, so $\vc{w}_2=\vc{a}_2-6\vc{q}_1=\cv{5,\ 4,\ 2}-\cv{4,\ 2,\ 4}=\cv{1,\ 2,\ -2}$. $\norm{\vc{w}_2}_2=3$, so $\vc{q}_2=\frac13\cv{1,\ 2,\ -2}$. (Check: $\vc{q}_1\T\vc{q}_2=\frac19(2+2-4)=0$.)}
+        \vspace{\stretch{1.6}}
+  \item \pp{3} Write $\mt{A}=\mt{Q}\mt{R}$, where $\mt{Q}\in\R^{3\times2}$ has
+        orthonormal columns and $\mt{R}\in\R^{2\times2}$ is upper triangular
+        with positive diagonal entries. Check that $\mt{Q}\T\mt{Q}=\mt{I}_2$
+        and that $\mt{Q}\mt{R}=\mt{A}$.
+        \sol{$\mt{Q}=\frac13\begin{bmatrix}2&1\\1&2\\2&-2\end{bmatrix}$, \ $\mt{R}=\begin{bmatrix}\vc{q}_1\T\vc{a}_1&\vc{q}_1\T\vc{a}_2\\0&\norm{\vc{w}_2}_2\end{bmatrix}=\begin{bmatrix}3&6\\0&3\end{bmatrix}$.
+        $\mt{Q}\T\mt{Q}=\frac19\begin{bmatrix}9&0\\0&9\end{bmatrix}=\mt{I}_2$, and $\mt{Q}\mt{R}=\frac13\begin{bmatrix}6&15\\3&12\\6&6\end{bmatrix}=\begin{bmatrix}2&5\\1&4\\2&2\end{bmatrix}=\mt{A}$.}
+        \vspace{\stretch{1.8}}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% COMPUTATION (a 3 x 4 system with two free variables).  rho2 - 2rho1,
+% rho3 - rho1, rho3 - rho2 leave a zero row; the pivots are in columns 1 and
+% 2, so x3 = s and x4 = t are free:
+% x = [-1,1,0,0]^T + s[3,-2,1,0]^T + t[5,-2,0,1]^T.  Rank 2, nullity 2.
+% The system is consistent exactly when b1 - b2 + b3 = 0, so [0,0,1]^T is
+% out of reach.
+\newpage
+\begin{prob}{12}
+Consider the linear system
+\[
+  \begin{array}{r@{\;}c@{\;}r@{\;}c@{\;}r@{\;}c@{\;}r@{\;}c@{\;}r}
+     x_1 & + & 2x_2 & + &  x_3 & - & x_4 & = & 1 \\
+    2x_1 & + & 5x_2 & + & 4x_3 &   &     & = & 3 \\
+     x_1 & + & 3x_2 & + & 3x_3 & + & x_4 & = & 2
+  \end{array}
+\]
+which we write as $\mt{A}\vc{x}=\vc{b}$, with $\mt{A}\in\R^{3\times4}$.
+\begin{romparts}
+  \item \pp{4} Form the augmented matrix $\mt{M}=[\,\mt{A}\mid\vc{b}\,]$. Then
+        reduce $\mt{M}$ by elimination to a row-echelon form
+        $\tilde{\mt{M}}=[\,\mt{U}\mid\tilde{\vc{b}}\,]$.
+        \sol{\[\mt{M}=\left[\begin{array}{rrrr|r}1&2&1&-1&1\\2&5&4&0&3\\1&3&3&1&2\end{array}\right]
+        \xrightarrow[\rho_3\gets\rho_3-\rho_1]{\rho_2\gets\rho_2-2\rho_1}
+        \left[\begin{array}{rrrr|r}1&2&1&-1&1\\0&1&2&2&1\\0&1&2&2&1\end{array}\right]\]
+        \[\xrightarrow{\rho_3\gets\rho_3-\rho_2}
+        \left[\begin{array}{rrrr|r}1&2&1&-1&1\\0&1&2&2&1\\0&0&0&0&0\end{array}\right]=\tilde{\mt{M}}.\]
+        The last row reads $0=0$: the system is consistent, and it has fewer
+        pivots than unknowns.}
+        \vspace{\stretch{3}}
+  \item \pp{2} Fill in the blanks:
+        \par\medskip
+        pivot variables: \blank[$x_1,\ x_2$]{3.5cm}
+        \qquad\qquad
+        free variables: \blank[$x_3,\ x_4$]{3.5cm}
+        \vspace{\stretch{0.6}}
+\end{romparts}
+\contd
+\begin{romparts}[resume]
+  \item \pp{3} Set the free variables equal to $s$ and $t$, and write every
+        solution in the form $\vc{x}=\vc{x}_p+s\,\vc{z}_1+t\,\vc{z}_2$, with
+        $\vc{x}_p,\vc{z}_1,\vc{z}_2\in\R^{4}$. Then check that
+        $\mt{A}\vc{x}_p=\vc{b}$.
+        \sol{$x_3=s$, $x_4=t$. Row 2: $x_2+2s+2t=1$, so $x_2=1-2s-2t$. Row 1:
+        $x_1=1-2x_2-x_3+x_4=1-2+4s+4t-s+t=-1+3s+5t$. So
+        \[\vc{x}=\begin{bmatrix}-1\\1\\0\\0\end{bmatrix}
+        +s\begin{bmatrix}3\\-2\\1\\0\end{bmatrix}
+        +t\begin{bmatrix}5\\-2\\0\\1\end{bmatrix},\qquad
+        \mt{A}\vc{x}_p=\begin{bmatrix}-1+2\\-2+5\\-1+3\end{bmatrix}
+        =\begin{bmatrix}1\\3\\2\end{bmatrix}=\vc{b}.\]
+        (Also $\mt{A}\vc{z}_1=\mt{A}\vc{z}_2=\vc{0}$.)}
+        \vspace{\stretch{2.2}}
+  \item \pp{2} Fill in the blanks:
+        \par\medskip
+        $\rank(\mt{A})=$ \blank[$2$]{2.5cm}
+        \qquad\qquad
+        $\nullity(\mt{A})=$ \blank[$2$]{2.5cm}
+        \vspace{1.5cm}
+  \item \pp{1} \yn[N]{Does $\mt{A}\vc{x}=\cv{0,\ 0,\ 1}$ have a solution?
+        (circle one)}
+        \sol{No: the row operations of (i) leave $\cv{0,\ 0,\ 1}$ unchanged,
+        so the last row becomes $[\,0\ 0\ 0\ 0\mid1\,]$, which says $0=1$. (In
+        general, the system is consistent exactly when $b_1-b_2+b_3=0$.)}
+        \vspace{\stretch{1}}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% COMPUTATION (a system with two parameters).  rho2 - 2rho1, rho3 + rho1,
+% rho3 - 2rho2 give [1 1 2 | 2; 0 1 -1 | 1; 0 0 h+4 | k]: exactly one
+% solution iff h != -4; none iff h = -4 and k != 0; infinitely many iff
+% h = -4 and k = 0, and then x = [1,1,0]^T + t[-3,1,1]^T.
+\newpage
+\begin{prob}{8}
+Let $h$ and $k$ be numbers, and consider the linear system
+\[
+  \begin{array}{r@{\;}c@{\;}r@{\;}c@{\;}r@{\;}c@{\;}r}
+     x_1 & + &  x_2 & + & 2x_3 & = & 2 \\
+    2x_1 & + & 3x_2 & + & 3x_3 & = & 5 \\
+    -x_1 & + &  x_2 & + & hx_3 & = & k
+  \end{array}
+\]
+\begin{romparts}
+  \item \pp{3} Form the augmented matrix, and reduce it by elimination to a
+        row-echelon form. (Some of its entries will depend on $h$ and $k$.)
+        \sol{\[\left[\begin{array}{rrr|r}1&1&2&2\\2&3&3&5\\-1&1&h&k\end{array}\right]
+        \xrightarrow[\rho_3\gets\rho_3+\rho_1]{\rho_2\gets\rho_2-2\rho_1}
+        \left[\begin{array}{rrc|c}1&1&2&2\\0&1&-1&1\\0&2&h+2&k+2\end{array}\right]
+        \xrightarrow{\rho_3\gets\rho_3-2\rho_2}
+        \left[\begin{array}{rrc|c}1&1&2&2\\0&1&-1&1\\0&0&h+4&k\end{array}\right].\]
+        The last row says $(h+4)\,x_3=k$.}
+        \vspace{\stretch{2.2}}
+  \item \pp{3} Fill in each blank with a condition on $h$ and $k$. The system
+        has
+        \par\medskip\noindent
+        \begin{tabular}{@{}l@{\quad}l@{}}
+        exactly one solution when & \blank[$h\neq-4$ ($k$ any number)]{6cm} \\[14pt]
+        no solution when & \blank[$h=-4$ and $k\neq0$]{6cm} \\[14pt]
+        infinitely many solutions when & \blank[$h=-4$ and $k=0$]{6cm}
+        \end{tabular}
+        \vspace{\stretch{0.8}}
+  \item \pp{2} Choose $h$ and $k$ so that the system has infinitely many
+        solutions, and find all of them.
+        \sol{$h=-4$ and $k=0$: the last row is $0=0$, so $x_3=t$ is free. Row 2:
+        $x_2=1+t$. Row 1: $x_1=2-x_2-2x_3=1-3t$. So
+        $\vc{x}=\cv{1,\ 1,\ 0}+t\cv{-3,\ 1,\ 1}$, $t\in\R$. (Check at $t=0$:
+        $1+1=2$, $2+3=5$, $-1+1=0$; and $\cv{-3,\ 1,\ 1}$ gives
+        $-3+1+2=0$, $-6+3+3=0$, $3+1-4=0$.)}
+        \vspace{\stretch{1.6}}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% PROOF (the polarization identity).  A cousin of Midterm 1's parallelogram
+% law; (iii) is the converse direction: equal diagonals => orthogonal.
+\newpage
+\begin{prob}{6}
+Let $\vc{u},\vc{v}\in\R^{n}$.
+\begin{romparts}
+  \item \pp{3} Show that
+        $\norm{\vc{u}+\vc{v}}_2^{2}=\norm{\vc{u}}_2^{2}+2\,\vc{u}\T\vc{v}+\norm{\vc{v}}_2^{2}$.
+        \hint{$\norm{\vc{w}}_2^{2}=\vc{w}\T\vc{w}$ for every $\vc{w}\in\R^{n}$.}
+        \sol{$\norm{\vc{u}+\vc{v}}_2^{2}=(\vc{u}+\vc{v})\T(\vc{u}+\vc{v})=\vc{u}\T\vc{u}+\vc{u}\T\vc{v}+\vc{v}\T\vc{u}+\vc{v}\T\vc{v}$, by distributivity. Since $\vc{v}\T\vc{u}=\vc{u}\T\vc{v}$ (symmetry of the dot product), this is $\norm{\vc{u}}_2^{2}+2\,\vc{u}\T\vc{v}+\norm{\vc{v}}_2^{2}$.}
+        \vspace{\stretch{1.3}}
+  \item \pp{2} Show that
+        $\norm{\vc{u}+\vc{v}}_2^{2}-\norm{\vc{u}-\vc{v}}_2^{2}=4\,\vc{u}\T\vc{v}$.
+        \sol{Apply (i) with $-\vc{v}$ in place of $\vc{v}$: $\norm{\vc{u}-\vc{v}}_2^{2}=\norm{\vc{u}}_2^{2}-2\,\vc{u}\T\vc{v}+\norm{\vc{v}}_2^{2}$ (as $\norm{-\vc{v}}_2=\norm{\vc{v}}_2$). Subtracting this from (i) leaves $2\,\vc{u}\T\vc{v}-(-2\,\vc{u}\T\vc{v})=4\,\vc{u}\T\vc{v}$.}
+        \vspace{\stretch{1}}
+  \item \pp{1} Suppose that $\norm{\vc{u}+\vc{v}}_2=\norm{\vc{u}-\vc{v}}_2$.
+        What can you conclude about $\vc{u}$ and $\vc{v}$?
+        \par\medskip
+        \blank[{$\vc{u}\T\vc{v}=0$: $\vc{u}$ and $\vc{v}$ are orthogonal}]{9cm}
+        \vspace{1.5cm}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% PROOF (the null space is a subspace).  Split into the three conditions, as
+% Midterm 1's Question 12 was.
+\newpage
+\begin{prob}{6}
+Let $\mt{A}\in\R^{m\times n}$, and let
+\[
+  \nullsp{\mt{A}}=\{\,\vc{x}\in\R^{n}:\mt{A}\vc{x}=\vc{0}\,\}.
+\]
+To prove that $\nullsp{\mt{A}}$ is a subspace of $\R^{n}$, it suffices to show
+(i)--(iii) below.
+\begin{romparts}
+  \item \pp{1} $\vc{0}\in\nullsp{\mt{A}}$.
+        \sol{$\mt{A}\vc{0}=\vc{0}$ (every entry of $\mt{A}\vc{0}$ is a sum of products with $0$), so $\vc{0}\in\nullsp{\mt{A}}$.}
+        \vspace{2.5cm}
+  \item \pp{2} $\nullsp{\mt{A}}$ is closed under addition: if
+        $\vc{x},\vc{y}\in\nullsp{\mt{A}}$, then
+        $\vc{x}+\vc{y}\in\nullsp{\mt{A}}$.
+        \sol{If $\mt{A}\vc{x}=\vc{0}$ and $\mt{A}\vc{y}=\vc{0}$, then $\mt{A}(\vc{x}+\vc{y})=\mt{A}\vc{x}+\mt{A}\vc{y}=\vc{0}+\vc{0}=\vc{0}$, by distributivity of the matrix--vector product. So $\vc{x}+\vc{y}\in\nullsp{\mt{A}}$.}
+        \vspace{\stretch{1}}
+  \item \pp{2} $\nullsp{\mt{A}}$ is closed under scalar multiplication: if
+        $\vc{x}\in\nullsp{\mt{A}}$ and $c\in\R$, then
+        $c\vc{x}\in\nullsp{\mt{A}}$.
+        \sol{If $\mt{A}\vc{x}=\vc{0}$, then $\mt{A}(c\vc{x})=c\,\mt{A}\vc{x}=c\,\vc{0}=\vc{0}$. So $c\vc{x}\in\nullsp{\mt{A}}$. By (i)--(iii), $\nullsp{\mt{A}}$ is a subspace of $\R^{n}$.}
+        \vspace{\stretch{1}}
+  \item \pp{1} \yn[N]{Let $\vc{b}\in\R^{m}$ be nonzero. Is
+        $\{\,\vc{x}\in\R^{n}:\mt{A}\vc{x}=\vc{b}\,\}$ a subspace of $\R^{n}$?
+        (circle one)}
+        \sol{No: $\mt{A}\vc{0}=\vc{0}\neq\vc{b}$, so the set does not contain $\vc{0}$.}
+        \vspace{1.8cm}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% PROOF (two determinant facts from det(AB) = det(A) det(B)).
+\newpage
+\begin{prob}{6}
+In this question you may use, without proof, that
+$\det(\mt{B}\mt{C})=\det(\mt{B})\det(\mt{C})$ and
+$\det(\mt{B}\T)=\det(\mt{B})$ for all $\mt{B},\mt{C}\in\R^{n\times n}$, and
+that $\det(\mt{I}_n)=1$.
+\begin{romparts}
+  \item \pp{3} Let $\mt{A}\in\R^{n\times n}$ be invertible. Prove that
+        $\det(\mt{A})\neq0$ and that
+        \[
+          \det(\mt{A}^{-1})=\frac{1}{\det(\mt{A})}.
+        \]
+        \sol{$\mt{A}\mt{A}^{-1}=\mt{I}_n$, so $\det(\mt{A})\det(\mt{A}^{-1})=\det(\mt{A}\mt{A}^{-1})=\det(\mt{I}_n)=1$. A product of two numbers that equals $1$ has neither factor $0$, so $\det(\mt{A})\neq0$; dividing by it gives $\det(\mt{A}^{-1})=1/\det(\mt{A})$.}
+        \vspace{\stretch{1}}
+  \item \pp{3} Let $\mt{Q}\in\R^{n\times n}$ be orthogonal, so that
+        $\mt{Q}\T\mt{Q}=\mt{I}_n$. Prove that $\det(\mt{Q})=1$ or
+        $\det(\mt{Q})=-1$.
+        \sol{$1=\det(\mt{I}_n)=\det(\mt{Q}\T\mt{Q})=\det(\mt{Q}\T)\det(\mt{Q})=\det(\mt{Q})^{2}$. The real numbers whose square is $1$ are $1$ and $-1$.}
+        \vspace{\stretch{1}}
+\end{romparts}
+\end{prob}
+
+%------------------------------------------------------------------------------
+% PROOF (the shape of a solution set).  Matrix Unit Part 6, Sec. 31.6,
+% written as a proof in two steps, then (iii): a trivial null space means at
+% most one solution.
+\newpage
+\begin{prob}{8}
+Let $\mt{A}\in\R^{m\times n}$ and $\vc{b}\in\R^{m}$, and suppose that
+$\vc{x}_p\in\R^{n}$ is a solution of $\mt{A}\vc{x}=\vc{b}$, that is,
+$\mt{A}\vc{x}_p=\vc{b}$.
+\begin{romparts}
+  \item \pp{3} Show that if $\vc{z}\in\nullsp{\mt{A}}$, then
+        $\vc{x}_p+\vc{z}$ is also a solution of $\mt{A}\vc{x}=\vc{b}$.
+        \sol{$\vc{z}\in\nullsp{\mt{A}}$ means $\mt{A}\vc{z}=\vc{0}$. By
+        distributivity of the matrix--vector product,
+        $\mt{A}(\vc{x}_p+\vc{z})=\mt{A}\vc{x}_p+\mt{A}\vc{z}=\vc{b}+\vc{0}=\vc{b}$.}
+        \vspace{\stretch{1}}
+  \item \pp{3} Show that if $\vc{y}\in\R^{n}$ is any solution of
+        $\mt{A}\vc{x}=\vc{b}$, then $\vc{y}-\vc{x}_p\in\nullsp{\mt{A}}$.
+        \sol{$\mt{A}(\vc{y}-\vc{x}_p)=\mt{A}\vc{y}-\mt{A}\vc{x}_p=\vc{b}-\vc{b}=\vc{0}$,
+        so $\vc{y}-\vc{x}_p\in\nullsp{\mt{A}}$. With (i): the solutions are
+        exactly the vectors $\vc{x}_p+\vc{z}$ with $\vc{z}\in\nullsp{\mt{A}}$.}
+        \vspace{\stretch{1}}
+  \item \pp{2} Suppose that $\nullsp{\mt{A}}=\{\vc{0}\}$. Show that $\vc{x}_p$
+        is the only solution of $\mt{A}\vc{x}=\vc{b}$.
+        \sol{Let $\vc{y}$ be a solution. By (ii),
+        $\vc{y}-\vc{x}_p\in\nullsp{\mt{A}}=\{\vc{0}\}$, so
+        $\vc{y}-\vc{x}_p=\vc{0}$, that is, $\vc{y}=\vc{x}_p$.}
+        \vspace{\stretch{1}}
+\end{romparts}
+\end{prob}
+
+\end{document}
